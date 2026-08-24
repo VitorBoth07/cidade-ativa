@@ -1,0 +1,15 @@
+# Variáveis de ambiente com senhas (use o .env.example como modelo)
+.env
+
+# Imagens enviadas pelos usuários (mantém só a pasta)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Configurações de editores
+.vscode/
+.idea/
+
+# Arquivos gerados pelo sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
