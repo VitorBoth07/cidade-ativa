@@ -1,0 +1,4 @@
+# Bloqueia o acesso direto pelo navegador às pastas internas do backend.
+# Esses arquivos só devem ser incluídos pelo PHP (require), nunca abertos
+# por URL. Os controllers continuam acessíveis porque recebem os formulários.
+RedirectMatch 403 ^/backend/(config|includes|models)/
