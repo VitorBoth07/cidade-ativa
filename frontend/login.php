@@ -1,3 +1,11 @@
+<?php
+// Configurações, sessão e funções auxiliares
+require_once '../backend/config/config.php';
+require_once '../backend/includes/funcoes.php';
+
+// Usado no menu para destacar a página atual
+$paginaAtual = 'login';
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -18,6 +26,8 @@
         <h1>Bem-vindo de volta</h1>
         <p>Entre na sua conta para registrar denúncias</p>
       </div>
+
+      <?php include 'partials/mensagem.php'; ?>
 
       <!-- Formulário -->
       <form id="loginForm" novalidate>
@@ -41,7 +51,7 @@
         <div class="form-group">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:.45rem;">
             <label class="form-label" for="senha" style="margin:0;">Senha</label>
-            <a href="recuperar-senha.html" style="font-size:.8rem;">Esqueci minha senha</a>
+            <a href="recuperar-senha.php" style="font-size:.8rem;">Esqueci minha senha</a>
           </div>
           <div style="position:relative;">
             <i class="bi bi-lock" style="position:absolute; left:.9rem; top:50%; transform:translateY(-50%); color:var(--gray-400);"></i>
@@ -70,7 +80,7 @@
 
       <p style="text-align:center; font-size:.875rem; color:var(--text-muted);">
         Não tem conta ainda?
-        <a href="cadastro.html" style="font-weight:600;">Cadastre-se gratuitamente</a>
+        <a href="cadastro.php" style="font-weight:600;">Cadastre-se gratuitamente</a>
       </p>
 
       <!-- Demo: acesso rápido -->
@@ -122,9 +132,9 @@
       if (valid) {
         /* Redireciona conforme e-mail (demo) */
         if (email.value.includes('admin')) {
-          window.location.href = 'admin-dashboard.html';
+          window.location.href = 'admin-dashboard.php';
         } else {
-          window.location.href = 'index.html';
+          window.location.href = 'index.php';
         }
       }
     });

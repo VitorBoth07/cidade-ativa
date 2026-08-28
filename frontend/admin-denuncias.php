@@ -1,3 +1,11 @@
+<?php
+// Configurações, sessão e funções auxiliares
+require_once '../backend/config/config.php';
+require_once '../backend/includes/funcoes.php';
+
+// Usado no menu para destacar a página atual
+$paginaAtual = 'admin-denuncias';
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -12,32 +20,7 @@
   <div class="admin-wrapper">
 
     <!-- Sidebar -->
-    <aside class="admin-sidebar">
-      <div class="brand">
-        <div style="width:30px; height:30px; background:var(--primary); border-radius:6px; display:flex; align-items:center; justify-content:center;">
-          <i class="bi bi-geo-alt-fill" style="font-size:.9rem;"></i>
-        </div>
-        Cidade Ativa
-      </div>
-      <div class="admin-nav-section">Painel</div>
-      <a href="admin-dashboard.html" class="admin-nav-item">
-        <i class="bi bi-speedometer2"></i> Dashboard
-      </a>
-      <div class="admin-nav-section">Gestão</div>
-      <a href="admin-denuncias.html" class="admin-nav-item active">
-        <i class="bi bi-clipboard-check"></i> Denúncias
-      </a>
-      <a href="admin-categorias.html" class="admin-nav-item">
-        <i class="bi bi-tags"></i> Categorias
-      </a>
-      <div class="admin-nav-section">Conta</div>
-      <a href="perfil.html" class="admin-nav-item">
-        <i class="bi bi-person-circle"></i> Meu Perfil
-      </a>
-      <a href="login.html" class="admin-nav-item" style="color:rgba(255,100,100,.7);">
-        <i class="bi bi-box-arrow-left"></i> Sair
-      </a>
-    </aside>
+    <?php include 'partials/admin-sidebar.php'; ?>
 
     <!-- Conteúdo -->
     <main class="admin-content">
@@ -48,6 +31,8 @@
           <p style="color:var(--text-muted); font-size:.875rem;">1.248 denúncias registradas no sistema</p>
         </div>
       </div>
+
+      <?php include 'partials/mensagem.php'; ?>
 
       <!-- Filtros rápidos + busca -->
       <div style="background:var(--white); border-radius:var(--radius-lg); padding:1.25rem 1.5rem; border:1px solid var(--gray-200); box-shadow:var(--shadow-sm); margin-bottom:1.5rem; display:flex; flex-wrap:wrap; gap:1rem; align-items:center;">
@@ -110,7 +95,7 @@
                 <td style="color:var(--text-muted); font-size:.82rem;">10 jun. 2026</td>
                 <td>
                   <div class="table-actions">
-                    <a href="denuncia.html" class="btn-ca btn-outline btn-sm" title="Visualizar">
+                    <a href="denuncia.php" class="btn-ca btn-outline btn-sm" title="Visualizar">
                       <i class="bi bi-eye"></i>
                     </a>
                     <button class="btn-ca btn-danger btn-sm" title="Excluir" onclick="if(confirm('Excluir esta denúncia?')) this.closest('tr').remove()">
@@ -136,7 +121,7 @@
                 <td style="color:var(--text-muted); font-size:.82rem;">8 jun. 2026</td>
                 <td>
                   <div class="table-actions">
-                    <a href="denuncia.html" class="btn-ca btn-outline btn-sm"><i class="bi bi-eye"></i></a>
+                    <a href="denuncia.php" class="btn-ca btn-outline btn-sm"><i class="bi bi-eye"></i></a>
                     <button class="btn-ca btn-danger btn-sm" onclick="if(confirm('Excluir?')) this.closest('tr').remove()"><i class="bi bi-trash"></i></button>
                   </div>
                 </td>
@@ -158,7 +143,7 @@
                 <td style="color:var(--text-muted); font-size:.82rem;">2 jun. 2026</td>
                 <td>
                   <div class="table-actions">
-                    <a href="denuncia.html" class="btn-ca btn-outline btn-sm"><i class="bi bi-eye"></i></a>
+                    <a href="denuncia.php" class="btn-ca btn-outline btn-sm"><i class="bi bi-eye"></i></a>
                     <button class="btn-ca btn-danger btn-sm" onclick="if(confirm('Excluir?')) this.closest('tr').remove()"><i class="bi bi-trash"></i></button>
                   </div>
                 </td>
@@ -180,7 +165,7 @@
                 <td style="color:var(--text-muted); font-size:.82rem;">7 jun. 2026</td>
                 <td>
                   <div class="table-actions">
-                    <a href="denuncia.html" class="btn-ca btn-outline btn-sm"><i class="bi bi-eye"></i></a>
+                    <a href="denuncia.php" class="btn-ca btn-outline btn-sm"><i class="bi bi-eye"></i></a>
                     <button class="btn-ca btn-danger btn-sm" onclick="if(confirm('Excluir?')) this.closest('tr').remove()"><i class="bi bi-trash"></i></button>
                   </div>
                 </td>
@@ -202,7 +187,7 @@
                 <td style="color:var(--text-muted); font-size:.82rem;">5 jun. 2026</td>
                 <td>
                   <div class="table-actions">
-                    <a href="denuncia.html" class="btn-ca btn-outline btn-sm"><i class="bi bi-eye"></i></a>
+                    <a href="denuncia.php" class="btn-ca btn-outline btn-sm"><i class="bi bi-eye"></i></a>
                     <button class="btn-ca btn-danger btn-sm" onclick="if(confirm('Excluir?')) this.closest('tr').remove()"><i class="bi bi-trash"></i></button>
                   </div>
                 </td>

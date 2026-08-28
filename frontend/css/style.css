@@ -279,6 +279,8 @@ h1{
 .badge-pendente  { background: var(--warning-light);  color: #92400E; }
 .badge-analise   { background: var(--primary-light);  color: var(--primary-dark); }
 .badge-resolvido { background: var(--success-light);  color: #166534; }
+.badge-andamento { background: #E0F2FE;               color: #0369A1; }
+.badge-removida  { background: var(--danger-light);   color: #991B1B; }
 .badge-categoria { background: var(--gray-100); color: var(--gray-600); }
 
 .badge-ca::before {

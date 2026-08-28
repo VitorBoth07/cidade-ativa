@@ -1,3 +1,11 @@
+<?php
+// Configurações, sessão e funções auxiliares
+require_once '../backend/config/config.php';
+require_once '../backend/includes/funcoes.php';
+
+// Usado no menu para destacar a página atual
+$paginaAtual = 'nova-denuncia';
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -10,26 +18,7 @@
 <body>
 
   <!-- Navbar (usuário autenticado) -->
-  <nav class="navbar-ca">
-    <div class="container-fluid">
-      <a href="index.html" class="nav-brand">
-        <div class="brand-icon"><i class="bi bi-geo-alt-fill"></i></div>
-        Cidade Ativa
-      </a>
-      <ul class="nav-links">
-        <li><a href="index.html">Início</a></li>
-        <li><a href="index.html">Denúncias</a></li>
-        <li><a href="nova-denuncia.html" class="active">Nova Denúncia</a></li>
-        <li><a href="minhas-denuncias.html">Minhas Denúncias</a></li>
-      </ul>
-      <div class="nav-actions">
-        <a href="perfil.html" class="btn-ca btn-ghost btn-sm">
-          <i class="bi bi-person-circle"></i> João Ferreira
-        </a>
-        <a href="login.html" class="btn-ca btn-outline btn-sm">Sair</a>
-      </div>
-    </div>
-  </nav>
+  <?php include 'partials/navbar.php'; ?>
 
   <div class="page-wrapper" style="max-width:720px; margin-top:2.5rem;">
 
@@ -38,6 +27,8 @@
       <h1><i class="bi bi-plus-circle" style="color:var(--primary);"></i> Nova Denúncia</h1>
       <p>Preencha os campos abaixo com o máximo de detalhes possível.</p>
     </div>
+
+    <?php include 'partials/mensagem.php'; ?>
 
     <!-- Card do formulário -->
     <div class="card-ca fade-in" style="padding:2rem;">
@@ -162,7 +153,7 @@
 
         <!-- Botões -->
         <div style="display:flex; gap:1rem; flex-wrap:wrap;">
-          <a href="index.html" class="btn-ca btn-outline">
+          <a href="index.php" class="btn-ca btn-outline">
             <i class="bi bi-x-circle"></i> Cancelar
           </a>
           <button type="submit" class="btn-ca btn-primary" style="margin-left:auto;">
@@ -183,10 +174,10 @@
         Sua denúncia foi enviada com sucesso. Você pode acompanhar o status em <strong>Minhas Denúncias</strong>.
       </p>
       <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
-        <a href="minhas-denuncias.html" class="btn-ca btn-primary">
+        <a href="minhas-denuncias.php" class="btn-ca btn-primary">
           <i class="bi bi-list-check"></i> Minhas Denúncias
         </a>
-        <a href="nova-denuncia.html" class="btn-ca btn-outline">
+        <a href="nova-denuncia.php" class="btn-ca btn-outline">
           <i class="bi bi-plus-circle"></i> Nova Denúncia
         </a>
       </div>
@@ -194,9 +185,7 @@
 
   </div><!-- /page-wrapper -->
 
-  <footer class="footer">
-    <p><strong>Cidade Ativa</strong> &mdash; Plataforma de participação cidadã &bull; Projeto acadêmico &copy; 2026</p>
-  </footer>
+  <?php include 'partials/footer.php'; ?>
 
   <script>
     /* Contador de caracteres no título */

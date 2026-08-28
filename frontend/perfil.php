@@ -1,3 +1,11 @@
+<?php
+// Configurações, sessão e funções auxiliares
+require_once '../backend/config/config.php';
+require_once '../backend/includes/funcoes.php';
+
+// Usado no menu para destacar a página atual
+$paginaAtual = 'perfil';
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -10,25 +18,11 @@
 <body>
 
   <!-- Navbar -->
-  <nav class="navbar-ca">
-    <div class="container-fluid">
-      <a href="index.html" class="nav-brand">
-        <div class="brand-icon"><i class="bi bi-geo-alt-fill"></i></div>
-        Cidade Ativa
-      </a>
-      <ul class="nav-links">
-        <li><a href="index.html">Início</a></li>
-        <li><a href="nova-denuncia.html">Nova Denúncia</a></li>
-        <li><a href="minhas-denuncias.html">Minhas Denúncias</a></li>
-        <li><a href="perfil.html" class="active">Perfil</a></li>
-      </ul>
-      <div class="nav-actions">
-        <a href="login.html" class="btn-ca btn-outline btn-sm">Sair</a>
-      </div>
-    </div>
-  </nav>
+  <?php include 'partials/navbar.php'; ?>
 
   <div class="page-wrapper" style="max-width:700px; margin-top:2.5rem;">
+
+    <?php include 'partials/mensagem.php'; ?>
 
     <!-- Card do perfil -->
     <div class="card-ca fade-in" style="padding:2rem; margin-bottom:1.5rem;">
@@ -142,16 +136,14 @@
       <p style="font-size:.875rem; color:var(--text-muted); margin-bottom:1.25rem;">
         A exclusão da conta é permanente e irreversível. Todas as suas denúncias serão mantidas, mas sem vínculo com sua conta.
       </p>
-      <button class="btn-ca btn-danger btn-sm" onclick="if(confirm('Tem certeza? Esta ação não pode ser desfeita.')) window.location.href='login.html'">
+      <button class="btn-ca btn-danger btn-sm" onclick="if(confirm('Tem certeza? Esta ação não pode ser desfeita.')) window.location.href='login.php'">
         <i class="bi bi-person-x-fill"></i> Excluir minha conta
       </button>
     </div>
 
   </div><!-- /page-wrapper -->
 
-  <footer class="footer">
-    <p><strong>Cidade Ativa</strong> &mdash; Plataforma de participação cidadã &bull; Projeto acadêmico &copy; 2026</p>
-  </footer>
+  <?php include 'partials/footer.php'; ?>
 
   <script>
     /* Salvar perfil */

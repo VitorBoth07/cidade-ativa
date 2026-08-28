@@ -1,3 +1,11 @@
+<?php
+// Configurações, sessão e funções auxiliares
+require_once '../backend/config/config.php';
+require_once '../backend/includes/funcoes.php';
+
+// Usado no menu para destacar a página atual
+$paginaAtual = 'cadastro';
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -17,6 +25,8 @@
         <h1>Crie sua conta</h1>
         <p>Junte-se a milhares de cidadãos ativos</p>
       </div>
+
+      <?php include 'partials/mensagem.php'; ?>
 
       <form id="cadastroForm" novalidate>
 
@@ -86,7 +96,7 @@
       <div class="divider"></div>
 
       <p style="text-align:center; font-size:.875rem; color:var(--text-muted);">
-        Já possui conta? <a href="login.html" style="font-weight:600;">Entrar</a>
+        Já possui conta? <a href="login.php" style="font-weight:600;">Entrar</a>
       </p>
 
     </div>
@@ -136,7 +146,7 @@
       if (!senha.value || senha.value.length < 6) { senha.classList.add('is-invalid'); valid = false; }
       if (confirmar.value !== senha.value) { confirmar.classList.add('is-invalid'); valid = false; }
 
-      if (valid) window.location.href = 'index.html';
+      if (valid) window.location.href = 'index.php';
     });
   </script>
 

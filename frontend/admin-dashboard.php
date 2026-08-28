@@ -1,3 +1,11 @@
+<?php
+// Configurações, sessão e funções auxiliares
+require_once '../backend/config/config.php';
+require_once '../backend/includes/funcoes.php';
+
+// Usado no menu para destacar a página atual
+$paginaAtual = 'admin-dashboard';
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -12,35 +20,7 @@
   <div class="admin-wrapper">
 
     <!-- ── Sidebar ──────────────────────────────────────── -->
-    <aside class="admin-sidebar">
-      <div class="brand">
-        <div style="width:30px; height:30px; background:var(--primary); border-radius:6px; display:flex; align-items:center; justify-content:center;">
-          <i class="bi bi-geo-alt-fill" style="font-size:.9rem;"></i>
-        </div>
-        Cidade Ativa
-      </div>
-
-      <div class="admin-nav-section">Painel</div>
-      <a href="admin-dashboard.html" class="admin-nav-item active">
-        <i class="bi bi-speedometer2"></i> Dashboard
-      </a>
-
-      <div class="admin-nav-section">Gestão</div>
-      <a href="admin-denuncias.html" class="admin-nav-item">
-        <i class="bi bi-clipboard-check"></i> Denúncias
-      </a>
-      <a href="admin-categorias.html" class="admin-nav-item">
-        <i class="bi bi-tags"></i> Categorias
-      </a>
-
-      <div class="admin-nav-section">Conta</div>
-      <a href="perfil.html" class="admin-nav-item">
-        <i class="bi bi-person-circle"></i> Meu Perfil
-      </a>
-      <a href="login.html" class="admin-nav-item" style="color:rgba(255,100,100,.7);">
-        <i class="bi bi-box-arrow-left"></i> Sair
-      </a>
-    </aside>
+    <?php include 'partials/admin-sidebar.php'; ?>
 
     <!-- ── Conteúdo ──────────────────────────────────────── -->
     <main class="admin-content">
@@ -51,10 +31,12 @@
           <h1>Dashboard</h1>
           <p style="color:var(--text-muted); font-size:.875rem;">Visão geral do sistema &bull; Atualizado em 12 jun. 2026</p>
         </div>
-        <a href="admin-denuncias.html" class="btn-ca btn-primary btn-sm">
+        <a href="admin-denuncias.php" class="btn-ca btn-primary btn-sm">
           <i class="bi bi-eye"></i> Ver denúncias
         </a>
       </div>
+
+      <?php include 'partials/mensagem.php'; ?>
 
       <!-- Stat cards -->
       <div class="stats-grid fade-in">
@@ -203,7 +185,7 @@
       <div class="table-card fade-in">
         <div style="padding:1.25rem 1.5rem; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--gray-100);">
           <h3 style="font-size:.95rem; font-weight:700;">Denúncias recentes</h3>
-          <a href="admin-denuncias.html" class="btn-ca btn-outline btn-sm">Ver todas</a>
+          <a href="admin-denuncias.php" class="btn-ca btn-outline btn-sm">Ver todas</a>
         </div>
         <table class="table-ca">
           <thead>

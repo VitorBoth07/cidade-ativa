@@ -1,3 +1,11 @@
+<?php
+// Configurações, sessão e funções auxiliares
+require_once '../backend/config/config.php';
+require_once '../backend/includes/funcoes.php';
+
+// Usado no menu para destacar a página atual
+$paginaAtual = 'minhas-denuncias';
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -10,25 +18,7 @@
 <body>
 
   <!-- Navbar -->
-  <nav class="navbar-ca">
-    <div class="container-fluid">
-      <a href="index.html" class="nav-brand">
-        <div class="brand-icon"><i class="bi bi-geo-alt-fill"></i></div>
-        Cidade Ativa
-      </a>
-      <ul class="nav-links">
-        <li><a href="index.html">Início</a></li>
-        <li><a href="nova-denuncia.html">Nova Denúncia</a></li>
-        <li><a href="minhas-denuncias.html" class="active">Minhas Denúncias</a></li>
-      </ul>
-      <div class="nav-actions">
-        <a href="perfil.html" class="btn-ca btn-ghost btn-sm">
-          <i class="bi bi-person-circle"></i> João Ferreira
-        </a>
-        <a href="login.html" class="btn-ca btn-outline btn-sm">Sair</a>
-      </div>
-    </div>
-  </nav>
+  <?php include 'partials/navbar.php'; ?>
 
   <div class="page-wrapper">
 
@@ -38,10 +28,12 @@
         <h1><i class="bi bi-list-check" style="color:var(--primary);"></i> Minhas Denúncias</h1>
         <p>Acompanhe o status de todas as suas denúncias registradas.</p>
       </div>
-      <a href="nova-denuncia.html" class="btn-ca btn-primary">
+      <a href="nova-denuncia.php" class="btn-ca btn-primary">
         <i class="bi bi-plus-circle-fill"></i> Nova Denúncia
       </a>
     </div>
+
+    <?php include 'partials/mensagem.php'; ?>
 
     <!-- Cards de resumo rápido -->
     <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom:2rem;">
@@ -95,7 +87,7 @@
               <td><span class="badge-ca badge-pendente">Pendente</span></td>
               <td style="color:var(--text-muted); font-size:.85rem;">10 jun. 2026</td>
               <td>
-                <a href="denuncia.html" class="btn-ca btn-outline btn-sm">
+                <a href="denuncia.php" class="btn-ca btn-outline btn-sm">
                   <i class="bi bi-eye"></i> Visualizar
                 </a>
               </td>
@@ -107,7 +99,7 @@
               <td><span class="badge-ca badge-analise">Em análise</span></td>
               <td style="color:var(--text-muted); font-size:.85rem;">8 jun. 2026</td>
               <td>
-                <a href="denuncia.html" class="btn-ca btn-outline btn-sm">
+                <a href="denuncia.php" class="btn-ca btn-outline btn-sm">
                   <i class="bi bi-eye"></i> Visualizar
                 </a>
               </td>
@@ -119,7 +111,7 @@
               <td><span class="badge-ca badge-resolvido">Resolvido</span></td>
               <td style="color:var(--text-muted); font-size:.85rem;">2 jun. 2026</td>
               <td>
-                <a href="denuncia.html" class="btn-ca btn-outline btn-sm">
+                <a href="denuncia.php" class="btn-ca btn-outline btn-sm">
                   <i class="bi bi-eye"></i> Visualizar
                 </a>
               </td>
@@ -131,7 +123,7 @@
               <td><span class="badge-ca badge-pendente">Pendente</span></td>
               <td style="color:var(--text-muted); font-size:.85rem;">7 jun. 2026</td>
               <td>
-                <a href="denuncia.html" class="btn-ca btn-outline btn-sm">
+                <a href="denuncia.php" class="btn-ca btn-outline btn-sm">
                   <i class="bi bi-eye"></i> Visualizar
                 </a>
               </td>
@@ -143,7 +135,7 @@
               <td><span class="badge-ca badge-resolvido">Resolvido</span></td>
               <td style="color:var(--text-muted); font-size:.85rem;">5 jun. 2026</td>
               <td>
-                <a href="denuncia.html" class="btn-ca btn-outline btn-sm">
+                <a href="denuncia.php" class="btn-ca btn-outline btn-sm">
                   <i class="bi bi-eye"></i> Visualizar
                 </a>
               </td>
@@ -155,9 +147,7 @@
     </div><!-- /table-card -->
   </div><!-- /page-wrapper -->
 
-  <footer class="footer">
-    <p><strong>Cidade Ativa</strong> &mdash; Plataforma de participação cidadã &bull; Projeto acadêmico &copy; 2026</p>
-  </footer>
+  <?php include 'partials/footer.php'; ?>
 
 </body>
 </html>

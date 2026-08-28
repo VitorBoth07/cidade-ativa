@@ -1,3 +1,11 @@
+<?php
+// Configurações, sessão e funções auxiliares
+require_once '../backend/config/config.php';
+require_once '../backend/includes/funcoes.php';
+
+// Usado no menu para destacar a página atual
+$paginaAtual = 'recuperar-senha';
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -19,6 +27,8 @@
           <h1>Recuperar senha</h1>
           <p>Informe seu e-mail e enviaremos um link para redefinir sua senha.</p>
         </div>
+
+        <?php include 'partials/mensagem.php'; ?>
 
         <div class="alert-ca alert-info">
           <i class="bi bi-info-circle-fill"></i>
@@ -57,14 +67,14 @@
         <p style="color:var(--text-muted); margin-bottom:1.75rem;">
           Verifique sua caixa de entrada. Caso não encontre, confira também a pasta de spam.
         </p>
-        <a href="login.html" class="btn-ca btn-outline btn-full">
+        <a href="login.php" class="btn-ca btn-outline btn-full">
           <i class="bi bi-arrow-left"></i> Voltar para o login
         </a>
       </div>
 
       <div class="divider" id="divLogin"></div>
       <p style="text-align:center; font-size:.875rem; color:var(--text-muted);" id="linkLogin">
-        Lembrou a senha? <a href="login.html" style="font-weight:600;">Entrar</a>
+        Lembrou a senha? <a href="login.php" style="font-weight:600;">Entrar</a>
       </p>
 
     </div>

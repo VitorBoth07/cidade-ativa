@@ -1,3 +1,11 @@
+<?php
+// Configurações, sessão e funções auxiliares
+require_once '../backend/config/config.php';
+require_once '../backend/includes/funcoes.php';
+
+// Usado no menu para destacar a página atual
+$paginaAtual = 'index';
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -10,28 +18,7 @@
 <body>
 
   <!-- ── Navbar ─────────────────────────────────────────── -->
-  <nav class="navbar-ca">
-    <div class="container-fluid">
-      <a href="index.html" class="nav-brand">
-        <div class="brand-icon"><i class="bi bi-geo-alt-fill"></i></div>
-        Cidade Ativa
-      </a>
-
-      <ul class="nav-links" id="navLinks">
-        <li><a href="index.html" class="active">Início</a></li>
-        <li><a href="index.html">Denúncias</a></li>
-      </ul>
-
-      <div class="nav-actions">
-        <a href="login.html" class="btn-ca btn-outline btn-sm">Entrar</a>
-        <a href="cadastro.html" class="btn-ca btn-primary btn-sm">Cadastrar-se</a>
-        <!-- Hamburguer para mobile -->
-        <button class="btn-ca btn-ghost btn-sm" id="menuToggle" style="display:none;" aria-label="Menu">
-          <i class="bi bi-list" style="font-size:1.2rem;"></i>
-        </button>
-      </div>
-    </div>
-  </nav>
+  <?php include 'partials/navbar.php'; ?>
 
   <!-- ── Hero ───────────────────────────────────────────── -->
   <section class="hero">
@@ -42,7 +29,7 @@
       <h1>Ajude a melhorar<br>sua cidade</h1>
       <p>Reporte problemas urbanos e acompanhe a resolução. Sua voz transforma o espaço público.</p>
       <div style="display:flex; gap:1rem; flex-wrap:wrap;">
-        <a href="login.html" class="btn-ca btn-lg" style="background:white; color:var(--primary); font-weight:700;">
+        <a href="login.php" class="btn-ca btn-lg" style="background:white; color:var(--primary); font-weight:700;">
           <i class="bi bi-plus-circle-fill"></i> Nova Denúncia
         </a>
         <a href="#denuncias" class="btn-ca btn-lg btn-outline" style="border-color:rgba(255,255,255,.5); color:white;">
@@ -117,6 +104,8 @@
 
     <!-- Grid de denúncias -->
     <main>
+      <?php include 'partials/mensagem.php'; ?>
+
       <div class="section-header">
         <h2>Denúncias recentes <span style="font-size:.85rem; font-weight:400; color:var(--text-muted);">(1.248 resultados)</span></h2>
         <select class="form-control-ca" style="width:auto; font-size:.85rem; padding:.4rem .85rem;">
@@ -129,7 +118,7 @@
       <div class="denuncias-grid fade-in">
 
         <!-- Card 1 -->
-        <a href="denuncia.html" style="text-decoration:none; color:inherit;">
+        <a href="denuncia.php" style="text-decoration:none; color:inherit;">
           <div class="card-ca">
             <div class="card-img-placeholder"><i class="bi bi-cone-striped"></i></div>
             <div class="card-body">
@@ -147,7 +136,7 @@
         </a>
 
         <!-- Card 2 -->
-        <a href="denuncia.html" style="text-decoration:none; color:inherit;">
+        <a href="denuncia.php" style="text-decoration:none; color:inherit;">
           <div class="card-ca">
             <div class="card-img-placeholder"><i class="bi bi-lightbulb-off"></i></div>
             <div class="card-body">
@@ -165,7 +154,7 @@
         </a>
 
         <!-- Card 3 -->
-        <a href="denuncia.html" style="text-decoration:none; color:inherit;">
+        <a href="denuncia.php" style="text-decoration:none; color:inherit;">
           <div class="card-ca">
             <div class="card-img-placeholder"><i class="bi bi-droplet"></i></div>
             <div class="card-body">
@@ -183,7 +172,7 @@
         </a>
 
         <!-- Card 4 -->
-        <a href="denuncia.html" style="text-decoration:none; color:inherit;">
+        <a href="denuncia.php" style="text-decoration:none; color:inherit;">
           <div class="card-ca">
             <div class="card-img-placeholder"><i class="bi bi-tree"></i></div>
             <div class="card-body">
@@ -201,7 +190,7 @@
         </a>
 
         <!-- Card 5 -->
-        <a href="denuncia.html" style="text-decoration:none; color:inherit;">
+        <a href="denuncia.php" style="text-decoration:none; color:inherit;">
           <div class="card-ca">
             <div class="card-img-placeholder"><i class="bi bi-cone-striped"></i></div>
             <div class="card-body">
@@ -219,7 +208,7 @@
         </a>
 
         <!-- Card 6 -->
-        <a href="denuncia.html" style="text-decoration:none; color:inherit;">
+        <a href="denuncia.php" style="text-decoration:none; color:inherit;">
           <div class="card-ca">
             <div class="card-img-placeholder"><i class="bi bi-lightbulb-off"></i></div>
             <div class="card-body">
@@ -251,23 +240,8 @@
   </div><!-- /layout-main -->
 
   <!-- ── Footer ─────────────────────────────────────────── -->
-  <footer class="footer">
-    <p><strong>Cidade Ativa</strong> &mdash; Plataforma de participação cidadã &bull; Projeto acadêmico &copy; 2026</p>
-  </footer>
+  <?php include 'partials/footer.php'; ?>
 
-  <!-- Script mínimo: toggle menu mobile -->
-  <script>
-    const toggle = document.getElementById('menuToggle');
-    const links  = document.getElementById('navLinks');
-
-    function checkWidth() {
-      toggle.style.display = window.innerWidth < 768 ? 'flex' : 'none';
-    }
-
-    toggle.addEventListener('click', () => links.classList.toggle('show'));
-    window.addEventListener('resize', checkWidth);
-    checkWidth();
-  </script>
 
 </body>
 </html>

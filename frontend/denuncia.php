@@ -1,3 +1,11 @@
+<?php
+// Configurações, sessão e funções auxiliares
+require_once '../backend/config/config.php';
+require_once '../backend/includes/funcoes.php';
+
+// Usado no menu para destacar a página atual
+$paginaAtual = 'denuncia';
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -10,35 +18,22 @@
 <body>
 
   <!-- Navbar -->
-  <nav class="navbar-ca">
-    <div class="container-fluid">
-      <a href="index.html" class="nav-brand">
-        <div class="brand-icon"><i class="bi bi-geo-alt-fill"></i></div>
-        Cidade Ativa
-      </a>
-      <ul class="nav-links">
-        <li><a href="index.html">Início</a></li>
-        <li><a href="index.html" class="active">Denúncias</a></li>
-      </ul>
-      <div class="nav-actions">
-        <a href="login.html" class="btn-ca btn-outline btn-sm">Entrar</a>
-        <a href="cadastro.html" class="btn-ca btn-primary btn-sm">Cadastrar-se</a>
-      </div>
-    </div>
-  </nav>
+  <?php include 'partials/navbar.php'; ?>
 
   <!-- Breadcrumb -->
   <div style="max-width:800px; margin:1.5rem auto; padding:0 1.5rem;">
     <nav style="font-size:.85rem; color:var(--text-muted);">
-      <a href="index.html">Início</a>
+      <a href="index.php">Início</a>
       <span style="margin:0 .5rem;">›</span>
-      <a href="index.html">Denúncias</a>
+      <a href="index.php">Denúncias</a>
       <span style="margin:0 .5rem;">›</span>
       <span style="color:var(--text);">Buraco na Rua das Acácias</span>
     </nav>
   </div>
 
   <div class="denuncia-wrapper fade-in">
+
+    <?php include 'partials/mensagem.php'; ?>
 
     <!-- Imagem principal -->
     <div class="denuncia-img">
@@ -120,22 +115,20 @@
 
     <!-- Ações -->
     <div style="display:flex; gap:1rem; flex-wrap:wrap;">
-      <a href="index.html" class="btn-ca btn-outline">
+      <a href="index.php" class="btn-ca btn-outline">
         <i class="bi bi-arrow-left"></i> Voltar
       </a>
       <button class="btn-ca btn-ghost" onclick="navigator.share ? navigator.share({title:'Cidade Ativa', url:window.location.href}) : alert('Copie o link: ' + window.location.href)">
         <i class="bi bi-share"></i> Compartilhar
       </button>
-      <a href="login.html" class="btn-ca btn-primary" style="margin-left:auto;">
+      <a href="login.php" class="btn-ca btn-primary" style="margin-left:auto;">
         <i class="bi bi-plus-circle"></i> Registrar denúncia similar
       </a>
     </div>
 
   </div><!-- /wrapper -->
 
-  <footer class="footer">
-    <p><strong>Cidade Ativa</strong> &mdash; Plataforma de participação cidadã &bull; Projeto acadêmico &copy; 2026</p>
-  </footer>
+  <?php include 'partials/footer.php'; ?>
 
 </body>
 </html>
