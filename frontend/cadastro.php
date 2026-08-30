@@ -5,6 +5,11 @@ require_once '../backend/includes/funcoes.php';
 
 // Usado no menu para destacar a página atual
 $paginaAtual = 'cadastro';
+
+// Quem já está logado não precisa se cadastrar
+if (usuarioLogado()) {
+    redirecionar('index.php');
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">

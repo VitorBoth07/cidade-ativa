@@ -5,6 +5,9 @@ require_once '../backend/includes/funcoes.php';
 
 // Usado no menu para destacar a página atual
 $paginaAtual = 'admin-dashboard';
+
+// Página restrita: só o administrador pode acessar
+exigirAdmin();
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">

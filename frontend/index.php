@@ -29,7 +29,7 @@ $paginaAtual = 'index';
       <h1>Ajude a melhorar<br>sua cidade</h1>
       <p>Reporte problemas urbanos e acompanhe a resolução. Sua voz transforma o espaço público.</p>
       <div style="display:flex; gap:1rem; flex-wrap:wrap;">
-        <a href="login.php" class="btn-ca btn-lg" style="background:white; color:var(--primary); font-weight:700;">
+        <a href="nova-denuncia.php" class="btn-ca btn-lg" style="background:white; color:var(--primary); font-weight:700;">
           <i class="bi bi-plus-circle-fill"></i> Nova Denúncia
         </a>
         <a href="#denuncias" class="btn-ca btn-lg btn-outline" style="border-color:rgba(255,255,255,.5); color:white;">

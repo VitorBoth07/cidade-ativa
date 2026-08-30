@@ -72,5 +72,56 @@ if ($acao == 'cadastrar') {
     }
 }
 
+// ------------------------------------------------------------
+// LOGIN
+// ------------------------------------------------------------
+if ($acao == 'login') {
+
+    $email = trim($_POST['email']);
+    $senha = $_POST['senha'];
+
+    $usuario = buscarUsuarioPorEmail($conexao, $email);
+
+    // password_verify compara a senha digitada com o hash salvo no banco.
+    // A mensagem de erro é a mesma nos dois casos para não revelar
+    // se o e-mail existe ou não no sistema.
+    if (!$usuario || !password_verify($senha, $usuario['senha'])) {
+        definirMensagem('danger', 'E-mail ou senha incorretos.');
+        redirecionar(URL_FRONTEND . 'login.php');
+    }
+
+    // Gera um novo ID de sessão (proteção contra roubo de sessão)
+    session_regenerate_id(true);
+
+    // Guarda na sessão os dados do usuário logado
+    $_SESSION['usuario_id']   = $usuario['id'];
+    $_SESSION['usuario_nome'] = $usuario['nome'];
+    $_SESSION['usuario_tipo'] = $usuario['tipo'];
+
+    definirMensagem('success', 'Bem-vindo(a), ' . $usuario['nome'] . '!');
+
+    // Administrador vai para o painel; usuário comum vai para o início
+    if ($usuario['tipo'] == 'administrador') {
+        redirecionar(URL_FRONTEND . 'admin-dashboard.php');
+    } else {
+        redirecionar(URL_FRONTEND . 'index.php');
+    }
+}
+
+// ------------------------------------------------------------
+// LOGOUT
+// ------------------------------------------------------------
+if ($acao == 'logout') {
+
+    // Apaga todos os dados da sessão e encerra
+    $_SESSION = array();
+    session_destroy();
+
+    // Inicia uma sessão nova e vazia só para mostrar o aviso
+    session_start();
+    definirMensagem('info', 'Você saiu da sua conta.');
+    redirecionar(URL_FRONTEND . 'login.php');
+}
+
 // Se nenhuma ação conhecida foi enviada, volta para o início
 redirecionar(URL_FRONTEND . 'index.php');

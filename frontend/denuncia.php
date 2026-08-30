@@ -121,7 +121,7 @@ $paginaAtual = 'denuncia';
       <button class="btn-ca btn-ghost" onclick="navigator.share ? navigator.share({title:'Cidade Ativa', url:window.location.href}) : alert('Copie o link: ' + window.location.href)">
         <i class="bi bi-share"></i> Compartilhar
       </button>
-      <a href="login.php" class="btn-ca btn-primary" style="margin-left:auto;">
+      <a href="nova-denuncia.php" class="btn-ca btn-primary" style="margin-left:auto;">
         <i class="bi bi-plus-circle"></i> Registrar denúncia similar
       </a>
     </div>

@@ -5,6 +5,9 @@ require_once '../backend/includes/funcoes.php';
 
 // Usado no menu para destacar a página atual
 $paginaAtual = 'perfil';
+
+// Página restrita: só usuários logados podem acessar
+exigirLogin();
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">

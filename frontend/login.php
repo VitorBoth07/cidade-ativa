@@ -5,6 +5,11 @@ require_once '../backend/includes/funcoes.php';
 
 // Usado no menu para destacar a página atual
 $paginaAtual = 'login';
+
+// Quem já está logado não precisa ver a tela de login
+if (usuarioLogado()) {
+    redirecionar('index.php');
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -30,7 +35,8 @@ $paginaAtual = 'login';
       <?php include 'partials/mensagem.php'; ?>
 
       <!-- Formulário -->
-      <form id="loginForm" novalidate>
+      <form id="loginForm" method="POST" action="../backend/controllers/AuthController.php" novalidate>
+        <input type="hidden" name="acao" value="login">
 
         <div class="form-group">
           <label class="form-label" for="email">E-mail</label>
@@ -39,6 +45,7 @@ $paginaAtual = 'login';
             <input
               type="email"
               id="email"
+              name="email"
               class="form-control-ca"
               placeholder="seu@email.com"
               style="padding-left:2.6rem;"
@@ -58,6 +65,7 @@ $paginaAtual = 'login';
             <input
               type="password"
               id="senha"
+              name="senha"
               class="form-control-ca"
               placeholder="••••••••"
               style="padding-left:2.6rem; padding-right:2.6rem;"
@@ -87,7 +95,8 @@ $paginaAtual = 'login';
       <div class="alert-ca alert-info" style="margin-top:1.25rem; font-size:.8rem;">
         <i class="bi bi-info-circle-fill"></i>
         <span>
-          <strong>Demo:</strong> use <em>admin@cidade.gov.br</em> para acessar o painel administrativo.
+          <strong>Demo:</strong> administrador <em>admin@cidade.gov.br</em> / <em>admin123</em> &bull;
+          usuário <em>joao@email.com</em> / <em>123456</em>
         </span>
       </div>
 
@@ -108,9 +117,8 @@ $paginaAtual = 'login';
       }
     });
 
-    /* Validação simples */
+    /* Validação simples no navegador (o PHP confere a senha no servidor) */
     document.getElementById('loginForm').addEventListener('submit', function (e) {
-      e.preventDefault();
       let valid = true;
 
       const email = document.getElementById('email');
@@ -129,14 +137,8 @@ $paginaAtual = 'login';
         valid = false;
       }
 
-      if (valid) {
-        /* Redireciona conforme e-mail (demo) */
-        if (email.value.includes('admin')) {
-          window.location.href = 'admin-dashboard.php';
-        } else {
-          window.location.href = 'index.php';
-        }
-      }
+      /* Só impede o envio se algum campo estiver errado */
+      if (!valid) e.preventDefault();
     });
   </script>
 
