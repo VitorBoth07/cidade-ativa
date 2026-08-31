@@ -30,3 +30,13 @@ function cadastrarUsuario($conexao, $nome, $email, $senhaHash, $telefone)
 
     return mysqli_stmt_execute($stmt);
 }
+
+// Troca a senha de um usuário (a nova senha já vem criptografada)
+function atualizarSenha($conexao, $id, $senhaHash)
+{
+    $sql = "UPDATE usuario SET senha = ? WHERE id = ?";
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "si", $senhaHash, $id);
+
+    return mysqli_stmt_execute($stmt);
+}

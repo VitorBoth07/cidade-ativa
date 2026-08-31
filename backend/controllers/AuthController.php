@@ -123,5 +123,74 @@ if ($acao == 'logout') {
     redirecionar(URL_FRONTEND . 'login.php');
 }
 
+// ------------------------------------------------------------
+// RECUPERAÇÃO DE SENHA — PASSO 1: conferir e-mail e telefone
+// Como o projeto não envia e-mails, a identidade é confirmada
+// pelo telefone informado no cadastro.
+// ------------------------------------------------------------
+if ($acao == 'verificar_recuperacao') {
+
+    $email    = trim($_POST['email']);
+    $telefone = trim($_POST['telefone']);
+
+    $usuario = buscarUsuarioPorEmail($conexao, $email);
+
+    // Usuário existe, mas não cadastrou telefone: não há como confirmar
+    if ($usuario && $usuario['telefone'] == null) {
+        definirMensagem('warning', 'Esta conta não possui telefone cadastrado. Entre em contato com o administrador.');
+        redirecionar(URL_FRONTEND . 'recuperar-senha.php');
+    }
+
+    // Compara só os números do telefone: str_replace apaga parênteses,
+    // espaços, traços e pontos. Ex.: "(51) 99999-1234" vira "51999991234"
+    $simbolos = array('(', ')', ' ', '-', '.');
+    $telefoneDigitado  = str_replace($simbolos, '', $telefone);
+    $telefoneCadastrado = '';
+    if ($usuario) {
+        $telefoneCadastrado = str_replace($simbolos, '', $usuario['telefone']);
+    }
+
+    if (!$usuario || $telefoneDigitado == '' || $telefoneDigitado != $telefoneCadastrado) {
+        definirMensagem('danger', 'E-mail ou telefone não conferem.');
+        redirecionar(URL_FRONTEND . 'recuperar-senha.php');
+    }
+
+    // Dados conferem: guarda na sessão qual usuário pode trocar a senha
+    $_SESSION['recuperar_id'] = $usuario['id'];
+    redirecionar(URL_FRONTEND . 'recuperar-senha.php');
+}
+
+// ------------------------------------------------------------
+// RECUPERAÇÃO DE SENHA — PASSO 2: gravar a nova senha
+// ------------------------------------------------------------
+if ($acao == 'redefinir_senha') {
+
+    // Só pode chegar aqui quem passou pelo passo 1
+    if (!isset($_SESSION['recuperar_id'])) {
+        redirecionar(URL_FRONTEND . 'recuperar-senha.php');
+    }
+
+    $senha     = $_POST['senha'];
+    $confirmar = $_POST['confirmar'];
+
+    if (strlen($senha) < 6) {
+        definirMensagem('danger', 'A senha deve ter no mínimo 6 caracteres.');
+        redirecionar(URL_FRONTEND . 'recuperar-senha.php');
+    }
+    if ($senha != $confirmar) {
+        definirMensagem('danger', 'As senhas não coincidem.');
+        redirecionar(URL_FRONTEND . 'recuperar-senha.php');
+    }
+
+    $senhaHash = password_hash($senha, PASSWORD_DEFAULT);
+    atualizarSenha($conexao, $_SESSION['recuperar_id'], $senhaHash);
+
+    // Terminou: remove a autorização da sessão
+    unset($_SESSION['recuperar_id']);
+
+    definirMensagem('success', 'Senha alterada com sucesso! Faça login com a nova senha.');
+    redirecionar(URL_FRONTEND . 'login.php');
+}
+
 // Se nenhuma ação conhecida foi enviada, volta para o início
 redirecionar(URL_FRONTEND . 'index.php');
