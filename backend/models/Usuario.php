@@ -31,6 +31,53 @@ function cadastrarUsuario($conexao, $nome, $email, $senhaHash, $telefone)
     return mysqli_stmt_execute($stmt);
 }
 
+// Busca um usuário pelo ID. Retorna um array ou null.
+function buscarUsuarioPorId($conexao, $id)
+{
+    $sql = "SELECT * FROM usuario WHERE id = ?";
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "i", $id);
+    mysqli_stmt_execute($stmt);
+    $resultado = mysqli_stmt_get_result($stmt);
+
+    return mysqli_fetch_assoc($resultado);
+}
+
+// Atualiza nome, e-mail e telefone do usuário
+function atualizarUsuario($conexao, $id, $nome, $email, $telefone)
+{
+    $sql = "UPDATE usuario SET nome = ?, email = ?, telefone = ? WHERE id = ?";
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "sssi", $nome, $email, $telefone, $id);
+
+    return mysqli_stmt_execute($stmt);
+}
+
+// Exclui um usuário.
+// As denúncias e comentários dele continuam no sistema,
+// mas ficam sem autor (o banco coloca NULL no usuario_id).
+function excluirUsuario($conexao, $id)
+{
+    $sql = "DELETE FROM usuario WHERE id = ?";
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "i", $id);
+
+    return mysqli_stmt_execute($stmt);
+}
+
+// Conta quantas denúncias o usuário registrou
+function contarDenunciasDoUsuario($conexao, $id)
+{
+    $sql = "SELECT COUNT(*) AS total FROM denuncia WHERE usuario_id = ?";
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "i", $id);
+    mysqli_stmt_execute($stmt);
+    $resultado = mysqli_stmt_get_result($stmt);
+    $linha = mysqli_fetch_assoc($resultado);
+
+    return $linha['total'];
+}
+
 // Troca a senha de um usuário (a nova senha já vem criptografada)
 function atualizarSenha($conexao, $id, $senhaHash)
 {

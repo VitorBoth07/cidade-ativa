@@ -7,10 +7,12 @@
 // Segurança: escapa o texto antes de exibir no HTML.
 // Impede que alguém cadastre um código HTML/JavaScript
 // (ex.: <script>) e ele seja executado na página (ataque XSS).
+// ENT_SUBSTITUTE: se o texto tiver algum caractere inválido,
+// ele é trocado por "�" em vez de o texto inteiro sumir.
 // ------------------------------------------------------------
 function e($texto)
 {
-    return htmlspecialchars((string) $texto, ENT_QUOTES, 'UTF-8');
+    return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 // ------------------------------------------------------------

@@ -192,5 +192,104 @@ if ($acao == 'redefinir_senha') {
     redirecionar(URL_FRONTEND . 'login.php');
 }
 
+// ------------------------------------------------------------
+// PERFIL — atualizar nome, e-mail e telefone
+// ------------------------------------------------------------
+if ($acao == 'atualizar_perfil') {
+
+    exigirLogin();
+    $id = $_SESSION['usuario_id'];
+
+    $nome     = trim($_POST['nome']);
+    $email    = trim($_POST['email']);
+    $telefone = trim($_POST['telefone']);
+
+    // Verifica se o e-mail já pertence a OUTRA pessoa
+    $donoDoEmail = buscarUsuarioPorEmail($conexao, $email);
+
+    $erro = '';
+    if ($nome == '') {
+        $erro = 'O nome é obrigatório.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $erro = 'Informe um e-mail válido.';
+    } elseif (strlen($telefone) > 20) {
+        $erro = 'Telefone inválido.';
+    } elseif ($donoDoEmail && $donoDoEmail['id'] != $id) {
+        $erro = 'Este e-mail já está sendo usado por outra conta.';
+    }
+
+    if ($erro != '') {
+        definirMensagem('danger', $erro);
+        redirecionar(URL_FRONTEND . 'perfil.php');
+    }
+
+    if ($telefone == '') {
+        $telefone = null;
+    }
+
+    atualizarUsuario($conexao, $id, $nome, $email, $telefone);
+
+    // Atualiza o nome que aparece na barra de navegação
+    $_SESSION['usuario_nome'] = $nome;
+
+    definirMensagem('success', 'Informações salvas com sucesso!');
+    redirecionar(URL_FRONTEND . 'perfil.php');
+}
+
+// ------------------------------------------------------------
+// PERFIL — alterar senha (exige a senha atual)
+// ------------------------------------------------------------
+if ($acao == 'alterar_senha') {
+
+    exigirLogin();
+    $usuario = buscarUsuarioPorId($conexao, $_SESSION['usuario_id']);
+
+    $senhaAtual = $_POST['senha_atual'];
+    $novaSenha  = $_POST['nova_senha'];
+    $confirmar  = $_POST['confirmar_senha'];
+
+    $erro = '';
+    if (!password_verify($senhaAtual, $usuario['senha'])) {
+        $erro = 'A senha atual está incorreta.';
+    } elseif (strlen($novaSenha) < 6) {
+        $erro = 'A nova senha deve ter no mínimo 6 caracteres.';
+    } elseif ($novaSenha != $confirmar) {
+        $erro = 'As senhas não coincidem.';
+    }
+
+    if ($erro != '') {
+        definirMensagem('danger', $erro);
+        redirecionar(URL_FRONTEND . 'perfil.php');
+    }
+
+    atualizarSenha($conexao, $usuario['id'], password_hash($novaSenha, PASSWORD_DEFAULT));
+
+    definirMensagem('success', 'Senha alterada com sucesso!');
+    redirecionar(URL_FRONTEND . 'perfil.php');
+}
+
+// ------------------------------------------------------------
+// PERFIL — excluir a própria conta
+// ------------------------------------------------------------
+if ($acao == 'excluir_conta') {
+
+    exigirLogin();
+
+    // O administrador não pode se excluir (o sistema ficaria sem admin)
+    if (ehAdmin()) {
+        definirMensagem('warning', 'Administradores não podem excluir a própria conta.');
+        redirecionar(URL_FRONTEND . 'perfil.php');
+    }
+
+    excluirUsuario($conexao, $_SESSION['usuario_id']);
+
+    // Encerra a sessão, igual ao logout
+    $_SESSION = array();
+    session_destroy();
+    session_start();
+    definirMensagem('info', 'Sua conta foi excluída.');
+    redirecionar(URL_FRONTEND . 'login.php');
+}
+
 // Se nenhuma ação conhecida foi enviada, volta para o início
 redirecionar(URL_FRONTEND . 'index.php');
