@@ -113,3 +113,87 @@ function classeStatus($statusId)
         return 'badge-removida';
     }
 }
+
+// ------------------------------------------------------------
+// Upload de fotos
+// O campo do formulário se chama "fotos[]" (várias fotos).
+// O PHP organiza os arquivos em $_FILES['fotos'] assim:
+//   $_FILES['fotos']['name'][0], $_FILES['fotos']['tmp_name'][0] ...
+// Quando nenhuma foto é escolhida, o "error" vem como
+// UPLOAD_ERR_NO_FILE (4).
+// ------------------------------------------------------------
+
+// Conta quantas fotos foram realmente enviadas
+function contarFotosEnviadas($arquivos)
+{
+    $total = 0;
+    for ($i = 0; $i < count($arquivos['name']); $i++) {
+        if ($arquivos['error'][$i] != UPLOAD_ERR_NO_FILE) {
+            $total++;
+        }
+    }
+    return $total;
+}
+
+// Confere se as fotos enviadas são válidas.
+// $quantidadeAtual = fotos que a denúncia já tem (na edição).
+// Retorna uma mensagem de erro ou '' (vazio) se estiver tudo certo.
+function validarFotos($arquivos, $quantidadeAtual)
+{
+    $tiposPermitidos = array('image/jpeg', 'image/png', 'image/webp');
+
+    if (contarFotosEnviadas($arquivos) + $quantidadeAtual > MAX_FOTOS) {
+        return 'Cada denúncia pode ter no máximo ' . MAX_FOTOS . ' fotos.';
+    }
+
+    for ($i = 0; $i < count($arquivos['name']); $i++) {
+
+        // Pula os campos sem arquivo
+        if ($arquivos['error'][$i] == UPLOAD_ERR_NO_FILE) {
+            continue;
+        }
+
+        $nome = $arquivos['name'][$i];
+
+        if ($arquivos['error'][$i] != UPLOAD_ERR_OK || $arquivos['size'][$i] > TAMANHO_MAX_FOTO) {
+            return 'A foto "' . $nome . '" não pôde ser enviada. Cada foto deve ter no máximo 5 MB.';
+        }
+
+        // getimagesize lê o conteúdo do arquivo: se não for uma imagem
+        // de verdade, retorna false (não basta o nome terminar em .jpg)
+        $info = getimagesize($arquivos['tmp_name'][$i]);
+        if ($info === false || !in_array($info['mime'], $tiposPermitidos)) {
+            return 'O arquivo "' . $nome . '" não é uma imagem válida (use PNG, JPG ou WEBP).';
+        }
+    }
+
+    return '';
+}
+
+// Move as fotos (já validadas) para a pasta uploads e registra no banco
+function salvarFotos($conexao, $arquivos, $denunciaId)
+{
+    for ($i = 0; $i < count($arquivos['name']); $i++) {
+
+        if ($arquivos['error'][$i] != UPLOAD_ERR_OK) {
+            continue;
+        }
+
+        // Define a extensão pelo tipo real da imagem
+        $info = getimagesize($arquivos['tmp_name'][$i]);
+        if ($info['mime'] == 'image/png') {
+            $extensao = 'png';
+        } elseif ($info['mime'] == 'image/webp') {
+            $extensao = 'webp';
+        } else {
+            $extensao = 'jpg';
+        }
+
+        // Nome único para não sobrescrever fotos com o mesmo nome
+        $novoNome = 'denuncia' . $denunciaId . '_' . uniqid() . '_' . $i . '.' . $extensao;
+
+        if (move_uploaded_file($arquivos['tmp_name'][$i], PASTA_UPLOADS . $novoNome)) {
+            inserirImagem($conexao, $novoNome, $denunciaId);
+        }
+    }
+}

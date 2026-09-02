@@ -1,13 +1,22 @@
 <?php
 // Configurações, sessão e funções auxiliares
 require_once '../backend/config/config.php';
+require_once '../backend/config/Database.php';
 require_once '../backend/includes/funcoes.php';
+require_once '../backend/models/Categoria.php';
 
 // Usado no menu para destacar a página atual
 $paginaAtual = 'nova-denuncia';
 
 // Página restrita: só usuários logados podem acessar
 exigirLogin();
+
+// Categorias para o campo de seleção
+$conexao = conectar();
+$categorias = listarCategorias($conexao);
+
+// Depois de enviar, o controller volta para cá com ?sucesso=ID
+$sucesso = isset($_GET['sucesso']);
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -25,6 +34,8 @@ exigirLogin();
 
   <div class="page-wrapper" style="max-width:720px; margin-top:2.5rem;">
 
+    <?php if (!$sucesso) { ?>
+
     <!-- Cabeçalho da página -->
     <div class="page-header">
       <h1><i class="bi bi-plus-circle" style="color:var(--primary);"></i> Nova Denúncia</h1>
@@ -36,7 +47,9 @@ exigirLogin();
     <!-- Card do formulário -->
     <div class="card-ca fade-in" style="padding:2rem;">
 
-      <form id="novaForm" novalidate>
+      <!-- enctype="multipart/form-data" é obrigatório para enviar arquivos -->
+      <form id="novaForm" method="POST" action="../backend/controllers/DenunciaController.php" enctype="multipart/form-data" novalidate>
+        <input type="hidden" name="acao" value="cadastrar">
 
         <!-- Título -->
         <div class="form-group">
@@ -46,6 +59,7 @@ exigirLogin();
           <input
             type="text"
             id="titulo"
+            name="titulo"
             class="form-control-ca"
             placeholder="Ex: Buraco na Rua X em frente ao número Y"
             maxlength="120"
@@ -63,12 +77,11 @@ exigirLogin();
             <label class="form-label" for="categoria">
               Categoria <span style="color:var(--danger);">*</span>
             </label>
-            <select id="categoria" class="form-control-ca" required>
+            <select id="categoria" name="categoria_id" class="form-control-ca" required>
               <option value="">Selecione...</option>
-              <option value="via">Via Pública</option>
-              <option value="iluminacao">Iluminação</option>
-              <option value="saneamento">Saneamento</option>
-              <option value="meio-ambiente">Meio Ambiente</option>
+              <?php foreach ($categorias as $categoria) { ?>
+                <option value="<?php echo $categoria['id']; ?>"><?php echo e($categoria['nome']); ?></option>
+              <?php } ?>
             </select>
             <span class="form-error">Selecione uma categoria.</span>
           </div>
@@ -77,14 +90,11 @@ exigirLogin();
             <label class="form-label" for="bairro">
               Bairro <span style="color:var(--danger);">*</span>
             </label>
-            <select id="bairro" class="form-control-ca" required>
+            <select id="bairro" name="bairro" class="form-control-ca" required>
               <option value="">Selecione...</option>
-              <option>Centro</option>
-              <option>Vila Nova</option>
-              <option>Jardim América</option>
-              <option>Parque Sul</option>
-              <option>Santa Luzia</option>
-              <option>Outro</option>
+              <?php foreach ($bairros as $bairro) { ?>
+                <option><?php echo e($bairro); ?></option>
+              <?php } ?>
             </select>
             <span class="form-error">Selecione um bairro.</span>
           </div>
@@ -99,10 +109,28 @@ exigirLogin();
           <input
             type="text"
             id="endereco"
+            name="endereco"
             class="form-control-ca"
             placeholder="Ex: Rua das Acácias, 145"
+            maxlength="255"
           >
           <p class="form-hint">Quanto mais específico, mais rápido o atendimento.</p>
+        </div>
+
+        <!-- Localização no mapa (opcional) -->
+        <div class="form-group">
+          <label class="form-label">
+            Localização no mapa
+            <span style="font-weight:400; color:var(--text-muted);">(opcional)</span>
+          </label>
+          <input type="hidden" id="latitude" name="latitude" value="">
+          <input type="hidden" id="longitude" name="longitude" value="">
+          <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+            <button type="button" id="btnLocalizacao" class="btn-ca btn-outline btn-sm">
+              <i class="bi bi-geo-alt"></i> Usar minha localização
+            </button>
+            <span id="localizacaoStatus" class="form-hint" style="margin:0;">Use se você estiver no local do problema.</span>
+          </div>
         </div>
 
         <!-- Descrição -->
@@ -112,6 +140,7 @@ exigirLogin();
           </label>
           <textarea
             id="descricao"
+            name="descricao"
             class="form-control-ca"
             placeholder="Descreva o problema: há quanto tempo existe, qual o impacto, o que já foi tentado para resolver..."
             rows="5"
@@ -121,26 +150,27 @@ exigirLogin();
           <span class="form-error">Descrição deve ter ao menos 30 caracteres.</span>
         </div>
 
-        <!-- Upload de imagem -->
+        <!-- Upload de imagens -->
         <div class="form-group">
           <label class="form-label">
-            Foto do problema
-            <span style="font-weight:400; color:var(--text-muted);">(opcional)</span>
+            Fotos do problema
+            <span style="font-weight:400; color:var(--text-muted);">(opcional, até <?php echo MAX_FOTOS; ?>)</span>
           </label>
 
           <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fotoInput').click()">
-            <input type="file" id="fotoInput" accept="image/*">
+            <!-- name="fotos[]" com "multiple": permite escolher várias fotos -->
+            <input type="file" id="fotoInput" name="fotos[]" accept="image/png, image/jpeg, image/webp" multiple>
             <div class="upload-icon"><i class="bi bi-cloud-upload"></i></div>
             <p class="upload-text">
-              <strong>Clique para selecionar</strong> ou arraste uma imagem aqui
+              <strong>Clique para selecionar</strong> ou arraste as imagens aqui
             </p>
-            <p style="font-size:.78rem; color:var(--gray-400); margin-top:.35rem;">PNG, JPG ou WEBP &bull; Máx. 5 MB</p>
+            <p style="font-size:.78rem; color:var(--gray-400); margin-top:.35rem;">PNG, JPG ou WEBP &bull; Máx. 5 MB cada</p>
           </div>
 
-          <!-- Preview da imagem -->
+          <!-- Preview das imagens -->
           <div id="imgPreview" style="display:none; margin-top:.75rem; position:relative;">
-            <img id="previewImg" src="" alt="Preview" style="width:100%; max-height:240px; object-fit:cover; border-radius:var(--radius-lg);">
-            <button type="button" id="removeImg" style="position:absolute; top:.5rem; right:.5rem; background:rgba(0,0,0,.5); color:white; border:none; border-radius:50%; width:28px; height:28px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:.85rem;">
+            <div id="previewLista" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:.5rem;"></div>
+            <button type="button" id="removeImg" style="position:absolute; top:.5rem; right:.5rem; background:rgba(0,0,0,.5); color:white; border:none; border-radius:50%; width:28px; height:28px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:.85rem;" title="Remover fotos">
               <i class="bi bi-x-lg"></i>
             </button>
           </div>
@@ -167,8 +197,10 @@ exigirLogin();
       </form>
     </div><!-- /card -->
 
-    <!-- Sucesso (oculto) -->
-    <div id="successMsg" class="card-ca fade-in" style="display:none; padding:2.5rem; text-align:center;">
+    <?php } else { ?>
+
+    <!-- Sucesso -->
+    <div id="successMsg" class="card-ca fade-in" style="padding:2.5rem; text-align:center;">
       <div style="width:72px; height:72px; background:var(--success-light); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 1.25rem; font-size:2.5rem; color:var(--success);">
         <i class="bi bi-check2-circle"></i>
       </div>
@@ -177,7 +209,10 @@ exigirLogin();
         Sua denúncia foi enviada com sucesso. Você pode acompanhar o status em <strong>Minhas Denúncias</strong>.
       </p>
       <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
-        <a href="minhas-denuncias.php" class="btn-ca btn-primary">
+        <a href="denuncia.php?id=<?php echo (int) $_GET['sucesso']; ?>" class="btn-ca btn-primary">
+          <i class="bi bi-eye"></i> Ver denúncia
+        </a>
+        <a href="minhas-denuncias.php" class="btn-ca btn-outline">
           <i class="bi bi-list-check"></i> Minhas Denúncias
         </a>
         <a href="nova-denuncia.php" class="btn-ca btn-outline">
@@ -186,31 +221,57 @@ exigirLogin();
       </div>
     </div>
 
+    <?php } ?>
+
   </div><!-- /page-wrapper -->
 
   <?php include 'partials/footer.php'; ?>
 
+  <?php if (!$sucesso) { ?>
+  <script src="js/localizacao.js"></script>
   <script>
     /* Contador de caracteres no título */
     document.getElementById('titulo').addEventListener('input', function () {
       document.getElementById('tituloCount').textContent = this.value.length + '/120';
     });
 
-    /* Preview de imagem */
-    document.getElementById('fotoInput').addEventListener('change', function () {
-      const file = this.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        document.getElementById('previewImg').src = e.target.result;
-        document.getElementById('imgPreview').style.display = 'block';
-        document.getElementById('uploadZone').style.display = 'none';
-      };
-      reader.readAsDataURL(file);
+    /* Preview das imagens escolhidas */
+    const MAX_FOTOS = <?php echo MAX_FOTOS; ?>;
+    const fotoInput = document.getElementById('fotoInput');
+
+    fotoInput.addEventListener('change', function () {
+      const lista = document.getElementById('previewLista');
+      lista.innerHTML = '';
+
+      if (this.files.length === 0) return;
+
+      if (this.files.length > MAX_FOTOS) {
+        alert('Escolha no máximo ' + MAX_FOTOS + ' fotos.');
+        this.value = '';
+        return;
+      }
+
+      /* Mostra uma miniatura para cada foto (o FileReader lê a imagem) */
+      for (let i = 0; i < this.files.length; i++) {
+        const leitor = new FileReader();
+        leitor.onload = function (e) {
+          const img = document.createElement('img');
+          img.src = e.target.result;
+          img.style.width = '100%';
+          img.style.height = '110px';
+          img.style.objectFit = 'cover';
+          img.style.borderRadius = 'var(--radius)';
+          lista.appendChild(img);
+        };
+        leitor.readAsDataURL(this.files[i]);
+      }
+
+      document.getElementById('imgPreview').style.display = 'block';
+      document.getElementById('uploadZone').style.display = 'none';
     });
 
     document.getElementById('removeImg').addEventListener('click', function () {
-      document.getElementById('fotoInput').value = '';
+      fotoInput.value = '';
       document.getElementById('imgPreview').style.display = 'none';
       document.getElementById('uploadZone').style.display = 'block';
     });
@@ -222,16 +283,12 @@ exigirLogin();
     zone.addEventListener('drop', e => {
       e.preventDefault();
       zone.style.borderColor = '';
-      const file = e.dataTransfer.files[0];
-      if (file && file.type.startsWith('image/')) {
-        document.getElementById('fotoInput').files = e.dataTransfer.files;
-        document.getElementById('fotoInput').dispatchEvent(new Event('change'));
-      }
+      fotoInput.files = e.dataTransfer.files;
+      fotoInput.dispatchEvent(new Event('change'));
     });
 
-    /* Validação e envio */
+    /* Validação no navegador (o PHP valida de novo no servidor) */
     document.getElementById('novaForm').addEventListener('submit', function (e) {
-      e.preventDefault();
       let valid = true;
 
       const titulo    = document.getElementById('titulo');
@@ -246,13 +303,10 @@ exigirLogin();
       if (!bairro.value)        { bairro.classList.add('is-invalid'); valid = false; }
       if (descricao.value.trim().length < 30) { descricao.classList.add('is-invalid'); valid = false; }
 
-      if (valid) {
-        document.querySelector('.card-ca').style.display = 'none';
-        document.getElementById('successMsg').style.display = 'block';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      if (!valid) e.preventDefault();
     });
   </script>
+  <?php } ?>
 
 </body>
 </html>
