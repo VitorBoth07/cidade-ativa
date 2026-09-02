@@ -34,3 +34,139 @@ function registrarHistorico($conexao, $denunciaId, $statusId, $usuarioId, $obser
 
     return mysqli_stmt_execute($stmt);
 }
+
+// ------------------------------------------------------------
+// Listagem e filtros
+// ------------------------------------------------------------
+
+// Lista os status cadastrados (Pendente, Em análise...)
+function listarStatus($conexao)
+{
+    $resultado = mysqli_query($conexao, "SELECT * FROM status_denuncia ORDER BY id");
+
+    $lista = array();
+    while ($linha = mysqli_fetch_assoc($resultado)) {
+        $lista[] = $linha;
+    }
+    return $lista;
+}
+
+// Monta a parte "WHERE" do SQL de acordo com os filtros escolhidos.
+// $filtros é um array que pode ter:
+//   'categorias' => array de IDs     'status' => array de IDs
+//   'bairro'     => texto            'busca'  => texto (título/bairro)
+//   'usuario_id' => ID do autor      'incluir_removidas' => true/false
+// Retorna um array com o SQL do WHERE e a lista de valores que vão
+// no lugar de cada "?" (enviados com segurança pelo prepared statement).
+function montarFiltros($filtros)
+{
+    $condicoes = array();
+    $valores   = array();
+
+    // Denúncias removidas pela moderação não aparecem nas listas públicas
+    if (empty($filtros['incluir_removidas'])) {
+        $condicoes[] = 'd.status_id <> ' . STATUS_REMOVIDA;
+    }
+
+    // Categorias marcadas: (int) transforma cada valor em número inteiro,
+    // então é seguro colocá-los direto no SQL
+    if (!empty($filtros['categorias'])) {
+        $ids = array();
+        foreach ($filtros['categorias'] as $id) {
+            $ids[] = (int) $id;
+        }
+        $condicoes[] = 'd.categoria_id IN (' . implode(',', $ids) . ')';
+    }
+
+    // Status marcados (mesma ideia das categorias)
+    if (!empty($filtros['status'])) {
+        $ids = array();
+        foreach ($filtros['status'] as $id) {
+            $ids[] = (int) $id;
+        }
+        $condicoes[] = 'd.status_id IN (' . implode(',', $ids) . ')';
+    }
+
+    // Textos digitados pelo usuário vão como "?" (prepared statement)
+    if (!empty($filtros['bairro'])) {
+        $condicoes[] = 'd.bairro = ?';
+        $valores[] = $filtros['bairro'];
+    }
+
+    if (!empty($filtros['busca'])) {
+        $condicoes[] = '(d.titulo LIKE ? OR d.bairro LIKE ?)';
+        $valores[] = '%' . $filtros['busca'] . '%';
+        $valores[] = '%' . $filtros['busca'] . '%';
+    }
+
+    if (!empty($filtros['usuario_id'])) {
+        $condicoes[] = 'd.usuario_id = ?';
+        $valores[] = $filtros['usuario_id'];
+    }
+
+    // Junta as condições com AND
+    $where = '';
+    if (count($condicoes) > 0) {
+        $where = 'WHERE ' . implode(' AND ', $condicoes);
+    }
+
+    return array('where' => $where, 'valores' => $valores);
+}
+
+// Executa um SQL com os valores dos filtros e devolve o resultado
+function executarComFiltros($conexao, $sql, $filtro)
+{
+    $stmt = mysqli_prepare($conexao, $sql);
+
+    // Envia a lista de valores junto com a execução: cada valor
+    // ocupa um "?" do SQL, na mesma ordem em que foi adicionado.
+    mysqli_stmt_execute($stmt, $filtro['valores']);
+    return mysqli_stmt_get_result($stmt);
+}
+
+// Lista denúncias com o nome da categoria, do status e do autor.
+// $ordem: 'recentes', 'antigas' ou 'status'
+function listarDenuncias($conexao, $filtros, $ordem, $limite, $inicio)
+{
+    $filtro = montarFiltros($filtros);
+
+    if ($ordem == 'antigas') {
+        $orderBy = 'd.data_criacao ASC';
+    } elseif ($ordem == 'status') {
+        $orderBy = 'd.status_id ASC, d.data_criacao DESC';
+    } else {
+        $orderBy = 'd.data_criacao DESC';
+    }
+
+    $sql = "SELECT d.*,
+                   c.nome  AS categoria_nome,
+                   c.icone AS categoria_icone,
+                   s.nome  AS status_nome,
+                   u.nome  AS autor_nome
+            FROM denuncia d
+            JOIN categoria c       ON c.id = d.categoria_id
+            JOIN status_denuncia s ON s.id = d.status_id
+            LEFT JOIN usuario u    ON u.id = d.usuario_id
+            " . $filtro['where'] . "
+            ORDER BY " . $orderBy . "
+            LIMIT " . (int) $limite . " OFFSET " . (int) $inicio;
+
+    $resultado = executarComFiltros($conexao, $sql, $filtro);
+
+    $lista = array();
+    while ($linha = mysqli_fetch_assoc($resultado)) {
+        $lista[] = $linha;
+    }
+    return $lista;
+}
+
+// Conta quantas denúncias atendem aos filtros (usado na paginação)
+function contarDenuncias($conexao, $filtros)
+{
+    $filtro = montarFiltros($filtros);
+    $sql = "SELECT COUNT(*) AS total FROM denuncia d " . $filtro['where'];
+
+    $resultado = executarComFiltros($conexao, $sql, $filtro);
+    $linha = mysqli_fetch_assoc($resultado);
+    return $linha['total'];
+}
