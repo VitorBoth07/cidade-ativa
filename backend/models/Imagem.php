@@ -31,3 +31,19 @@ function inserirImagem($conexao, $caminho, $denunciaId)
 
     return mysqli_stmt_execute($stmt);
 }
+
+// Lista as fotos de uma denúncia
+function listarImagens($conexao, $denunciaId)
+{
+    $sql = "SELECT * FROM imagem WHERE denuncia_id = ? ORDER BY id";
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "i", $denunciaId);
+    mysqli_stmt_execute($stmt);
+    $resultado = mysqli_stmt_get_result($stmt);
+
+    $lista = array();
+    while ($linha = mysqli_fetch_assoc($resultado)) {
+        $lista[] = $linha;
+    }
+    return $lista;
+}

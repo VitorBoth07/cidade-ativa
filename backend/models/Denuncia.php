@@ -170,3 +170,51 @@ function contarDenuncias($conexao, $filtros)
     $linha = mysqli_fetch_assoc($resultado);
     return $linha['total'];
 }
+
+// ------------------------------------------------------------
+// Detalhes de uma denúncia
+// ------------------------------------------------------------
+
+// Busca uma denúncia com o nome da categoria, do status e do autor.
+// Retorna um array ou null se não existir.
+function buscarDenunciaPorId($conexao, $id)
+{
+    $sql = "SELECT d.*,
+                   c.nome  AS categoria_nome,
+                   c.icone AS categoria_icone,
+                   s.nome  AS status_nome,
+                   u.nome  AS autor_nome
+            FROM denuncia d
+            JOIN categoria c       ON c.id = d.categoria_id
+            JOIN status_denuncia s ON s.id = d.status_id
+            LEFT JOIN usuario u    ON u.id = d.usuario_id
+            WHERE d.id = ?";
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "i", $id);
+    mysqli_stmt_execute($stmt);
+    $resultado = mysqli_stmt_get_result($stmt);
+
+    return mysqli_fetch_assoc($resultado);
+}
+
+// Lista o histórico de status de uma denúncia (do mais antigo ao mais novo),
+// com o nome de quem fez cada alteração
+function listarHistorico($conexao, $denunciaId)
+{
+    $sql = "SELECT h.*, s.nome AS status_nome, u.nome AS usuario_nome, u.tipo AS usuario_tipo
+            FROM historico_status h
+            JOIN status_denuncia s ON s.id = h.status_id
+            LEFT JOIN usuario u    ON u.id = h.usuario_id
+            WHERE h.denuncia_id = ?
+            ORDER BY h.data_alteracao ASC, h.id ASC";
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "i", $denunciaId);
+    mysqli_stmt_execute($stmt);
+    $resultado = mysqli_stmt_get_result($stmt);
+
+    $lista = array();
+    while ($linha = mysqli_fetch_assoc($resultado)) {
+        $lista[] = $linha;
+    }
+    return $lista;
+}

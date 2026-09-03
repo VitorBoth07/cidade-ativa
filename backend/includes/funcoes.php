@@ -114,6 +114,22 @@ function classeStatus($statusId)
     }
 }
 
+// Retorna a cor do status (usada na bolinha da linha do tempo)
+function corStatus($statusId)
+{
+    if ($statusId == STATUS_PENDENTE) {
+        return 'var(--warning)';
+    } elseif ($statusId == STATUS_EM_ANALISE) {
+        return 'var(--primary)';
+    } elseif ($statusId == STATUS_EM_ANDAMENTO) {
+        return '#0369A1';
+    } elseif ($statusId == STATUS_RESOLVIDA) {
+        return 'var(--success)';
+    } else {
+        return 'var(--danger)';
+    }
+}
+
 // ------------------------------------------------------------
 // Upload de fotos
 // O campo do formulário se chama "fotos[]" (várias fotos).

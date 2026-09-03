@@ -1,17 +1,50 @@
 <?php
 // Configurações, sessão e funções auxiliares
 require_once '../backend/config/config.php';
+require_once '../backend/config/Database.php';
 require_once '../backend/includes/funcoes.php';
+require_once '../backend/models/Denuncia.php';
+require_once '../backend/models/Imagem.php';
 
 // Usado no menu para destacar a página atual
 $paginaAtual = 'denuncia';
+
+$conexao = conectar();
+
+// O ID da denúncia vem pela URL: denuncia.php?id=5
+$id = 0;
+if (isset($_GET['id'])) {
+    $id = (int) $_GET['id'];
+}
+
+$denuncia = buscarDenunciaPorId($conexao, $id);
+
+if (!$denuncia) {
+    definirMensagem('warning', 'Denúncia não encontrada.');
+    redirecionar('index.php');
+}
+
+$imagens   = listarImagens($conexao, $id);
+$historico = listarHistorico($conexao, $id);
+
+// Nome do autor (se a conta foi excluída, o autor fica NULL)
+$autor = 'Usuário removido';
+if ($denuncia['autor_nome']) {
+    $autor = $denuncia['autor_nome'];
+}
+
+// Número de protocolo exibido: #0007
+$protocolo = '#' . str_pad($denuncia['id'], 4, '0', STR_PAD_LEFT);
+
+// Tem localização no mapa?
+$temMapa = ($denuncia['latitude'] !== null && $denuncia['longitude'] !== null);
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Buraco na Rua das Acácias — Cidade Ativa</title>
+  <title><?php echo e($denuncia['titulo']); ?> — Cidade Ativa</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -25,9 +58,9 @@ $paginaAtual = 'denuncia';
     <nav style="font-size:.85rem; color:var(--text-muted);">
       <a href="index.php">Início</a>
       <span style="margin:0 .5rem;">›</span>
-      <a href="index.php">Denúncias</a>
+      <a href="index.php#denuncias">Denúncias</a>
       <span style="margin:0 .5rem;">›</span>
-      <span style="color:var(--text);">Buraco na Rua das Acácias</span>
+      <span style="color:var(--text);"><?php echo e($denuncia['titulo']); ?></span>
     </nav>
   </div>
 
@@ -35,21 +68,44 @@ $paginaAtual = 'denuncia';
 
     <?php include 'partials/mensagem.php'; ?>
 
+    <?php if ($denuncia['status_id'] == STATUS_REMOVIDA) { ?>
+      <!-- Aviso de denúncia removida pela moderação -->
+      <div class="alert-ca alert-danger">
+        <i class="bi bi-slash-circle-fill"></i>
+        <span><strong>Denúncia removida pela moderação.</strong> Ela foi identificada como falsa ou inadequada e não aparece mais na lista pública.</span>
+      </div>
+    <?php } ?>
+
     <!-- Imagem principal -->
-    <div class="denuncia-img">
-      <i class="bi bi-cone-striped"></i>
-    </div>
+    <?php if (count($imagens) > 0) { ?>
+      <img src="<?php echo URL_UPLOADS . e($imagens[0]['caminho']); ?>" alt="Foto da denúncia" class="denuncia-img">
+
+      <?php if (count($imagens) > 1) { ?>
+        <!-- Miniaturas das outras fotos (clique para ampliar) -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:.5rem; margin-top:.75rem;">
+          <?php foreach ($imagens as $imagem) { ?>
+            <a href="<?php echo URL_UPLOADS . e($imagem['caminho']); ?>" target="_blank">
+              <img src="<?php echo URL_UPLOADS . e($imagem['caminho']); ?>" alt="Foto" style="width:100%; height:80px; object-fit:cover; border-radius:var(--radius);">
+            </a>
+          <?php } ?>
+        </div>
+      <?php } ?>
+    <?php } else { ?>
+      <div class="denuncia-img">
+        <i class="bi <?php echo e($denuncia['categoria_icone']); ?>"></i>
+      </div>
+    <?php } ?>
 
     <!-- Cabeçalho da denúncia -->
     <div class="denuncia-header">
       <div>
         <span class="badge-ca badge-categoria" style="margin-bottom:.75rem; display:inline-flex;">
-          <i class="bi bi-cone-striped"></i> Via Pública
+          <i class="bi <?php echo e($denuncia['categoria_icone']); ?>"></i> <?php echo e($denuncia['categoria_nome']); ?>
         </span>
-        <h1 style="font-size:1.6rem;">Buraco profundo na Rua das Acácias prejudica motoristas e pedestres</h1>
+        <h1 style="font-size:1.6rem;"><?php echo e($denuncia['titulo']); ?></h1>
       </div>
-      <span class="badge-ca badge-pendente" style="flex-shrink:0; font-size:.85rem; padding:.4rem 1rem;">
-        Pendente
+      <span class="badge-ca <?php echo classeStatus($denuncia['status_id']); ?>" style="flex-shrink:0; font-size:.85rem; padding:.4rem 1rem;">
+        <?php echo e($denuncia['status_nome']); ?>
       </span>
     </div>
 
@@ -57,19 +113,25 @@ $paginaAtual = 'denuncia';
     <div class="denuncia-meta">
       <div class="meta-item">
         <i class="bi bi-geo-alt-fill" style="color:var(--primary);"></i>
-        <strong>Bairro:</strong>&nbsp;Centro
+        <strong>Bairro:</strong>&nbsp;<?php echo e($denuncia['bairro']); ?>
       </div>
+      <?php if ($denuncia['endereco']) { ?>
+      <div class="meta-item">
+        <i class="bi bi-signpost" style="color:var(--primary);"></i>
+        <strong>Endereço:</strong>&nbsp;<?php echo e($denuncia['endereco']); ?>
+      </div>
+      <?php } ?>
       <div class="meta-item">
         <i class="bi bi-calendar3" style="color:var(--primary);"></i>
-        <strong>Registrada em:</strong>&nbsp;10 de jun. de 2026
+        <strong>Registrada em:</strong>&nbsp;<?php echo formatarData($denuncia['data_criacao']); ?>
       </div>
       <div class="meta-item">
         <i class="bi bi-person" style="color:var(--primary);"></i>
-        <strong>Cidadão:</strong>&nbsp;J. Ferreira
+        <strong>Cidadão:</strong>&nbsp;<?php echo e($autor); ?>
       </div>
       <div class="meta-item">
         <i class="bi bi-hash" style="color:var(--primary);"></i>
-        <strong>ID:</strong>&nbsp;#2026-0042
+        <strong>Protocolo:</strong>&nbsp;<?php echo $protocolo; ?>
       </div>
     </div>
 
@@ -80,13 +142,32 @@ $paginaAtual = 'denuncia';
       <h2 style="font-size:1rem; margin-bottom:1rem; display:flex; align-items:center; gap:.5rem;">
         <i class="bi bi-file-text" style="color:var(--primary);"></i> Descrição completa
       </h2>
+      <!-- nl2br mantém as quebras de linha digitadas pelo cidadão -->
       <p style="color:var(--text); line-height:1.8;">
-        Existe um buraco de aproximadamente 40 cm de diâmetro e 20 cm de profundidade na Rua das Acácias, próximo ao número 145, em frente ao mercado. O problema existe há pelo menos duas semanas e já causou danos a veículos que trafegam pelo local, além de representar risco de queda para pedestres, especialmente crianças e idosos.
-      </p>
-      <p style="color:var(--text); line-height:1.8; margin-top:1rem;">
-        O buraco fica em um trecho movimentado, utilizado como rota alternativa para a Avenida Principal. Já presenciei pelo menos três motoristas frearem bruscamente ao notar o buraco. Solicito reparo urgente.
+        <?php echo nl2br(e($denuncia['descricao'])); ?>
       </p>
     </div>
+
+    <?php if ($temMapa) {
+        // Área do mapa ao redor do ponto (um pouco para cada lado)
+        $lat = (float) $denuncia['latitude'];
+        $lng = (float) $denuncia['longitude'];
+        $area = ($lng - 0.004) . ',' . ($lat - 0.0025) . ',' . ($lng + 0.004) . ',' . ($lat + 0.0025);
+    ?>
+    <!-- Localização no mapa (OpenStreetMap) -->
+    <div style="background:var(--white); border-radius:var(--radius-lg); padding:1.75rem; border:1px solid var(--gray-200); box-shadow:var(--shadow-sm); margin-bottom:1.5rem;">
+      <h2 style="font-size:1rem; margin-bottom:1rem; display:flex; align-items:center; gap:.5rem;">
+        <i class="bi bi-map" style="color:var(--primary);"></i> Localização
+      </h2>
+      <iframe
+        src="https://www.openstreetmap.org/export/embed.html?bbox=<?php echo $area; ?>&amp;layer=mapnik&amp;marker=<?php echo $lat . ',' . $lng; ?>"
+        style="width:100%; height:280px; border:1px solid var(--gray-200); border-radius:var(--radius);"
+        loading="lazy" title="Mapa da denúncia"></iframe>
+      <a href="https://www.openstreetmap.org/?mlat=<?php echo $lat; ?>&amp;mlon=<?php echo $lng; ?>#map=18/<?php echo $lat; ?>/<?php echo $lng; ?>" target="_blank" style="font-size:.85rem; display:inline-block; margin-top:.5rem;">
+        <i class="bi bi-box-arrow-up-right"></i> Ver mapa ampliado
+      </a>
+    </div>
+    <?php } ?>
 
     <!-- Linha do tempo de status -->
     <div style="background:var(--white); border-radius:var(--radius-lg); padding:1.75rem; border:1px solid var(--gray-200); box-shadow:var(--shadow-sm); margin-bottom:1.5rem;">
@@ -98,17 +179,31 @@ $paginaAtual = 'denuncia';
         <!-- Linha vertical -->
         <div style="position:absolute; left:.45rem; top:.5rem; bottom:.5rem; width:2px; background:var(--gray-200);"></div>
 
-        <!-- Item ativo -->
+        <?php foreach ($historico as $item) {
+            // Quem fez a alteração
+            $responsavel = 'Usuário removido';
+            if ($item['usuario_nome']) {
+                $responsavel = $item['usuario_nome'];
+                if ($item['usuario_tipo'] == 'administrador') {
+                    $responsavel .= ' (moderação)';
+                }
+            }
+            $cor = corStatus($item['status_id']);
+        ?>
         <div style="position:relative; margin-bottom:1.25rem;">
-          <div style="position:absolute; left:-1.3rem; top:.25rem; width:12px; height:12px; border-radius:50%; background:var(--warning); border:2px solid var(--white); box-shadow:0 0 0 2px var(--warning);"></div>
+          <div style="position:absolute; left:-1.3rem; top:.25rem; width:12px; height:12px; border-radius:50%; background:<?php echo $cor; ?>; border:2px solid var(--white); box-shadow:0 0 0 2px <?php echo $cor; ?>;"></div>
           <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:.5rem;">
             <div>
-              <p style="font-weight:600; font-size:.9rem;">Denúncia registrada</p>
-              <p style="font-size:.8rem; color:var(--text-muted);">Aguardando análise da prefeitura</p>
+              <p style="font-weight:600; font-size:.9rem;"><?php echo e($item['status_nome']); ?></p>
+              <p style="font-size:.8rem; color:var(--text-muted);">
+                <?php if ($item['observacao']) { echo e($item['observacao']) . ' &bull; '; } ?>
+                por <?php echo e($responsavel); ?>
+              </p>
             </div>
-            <span style="font-size:.78rem; color:var(--text-muted);">10 jun. 2026 &bull; 14:32</span>
+            <span style="font-size:.78rem; color:var(--text-muted);"><?php echo formatarDataHora($item['data_alteracao']); ?></span>
           </div>
         </div>
+        <?php } ?>
 
       </div>
     </div>
