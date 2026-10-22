@@ -1,13 +1,50 @@
 <?php
 // Configurações, sessão e funções auxiliares
 require_once '../backend/config/config.php';
+require_once '../backend/config/Database.php';
 require_once '../backend/includes/funcoes.php';
+require_once '../backend/models/Denuncia.php';
 
 // Usado no menu para destacar a página atual
 $paginaAtual = 'minhas-denuncias';
 
 // Página restrita: só usuários logados podem acessar
 exigirLogin();
+
+$conexao = conectar();
+
+// Texto digitado na busca (opcional)
+$busca = '';
+if (isset($_GET['busca']) && is_string($_GET['busca'])) {
+    $busca = trim($_GET['busca']);
+}
+
+// Todas as denúncias do usuário (inclusive as removidas pela moderação,
+// para que ele saiba o que aconteceu com elas)
+$filtros = array(
+    'usuario_id'        => $_SESSION['usuario_id'],
+    'incluir_removidas' => true
+);
+$todas = listarDenuncias($conexao, $filtros, 'recentes', 1000, 0);
+
+// Conta as denúncias para os cartões de resumo
+$totalPendentes  = 0;
+$totalResolvidas = 0;
+foreach ($todas as $denuncia) {
+    if ($denuncia['status_id'] == STATUS_PENDENTE) {
+        $totalPendentes++;
+    } elseif ($denuncia['status_id'] == STATUS_RESOLVIDA) {
+        $totalResolvidas++;
+    }
+}
+
+// Lista exibida na tabela (filtrada pela busca, se houver)
+if ($busca != '') {
+    $filtros['busca'] = $busca;
+    $denuncias = listarDenuncias($conexao, $filtros, 'recentes', 1000, 0);
+} else {
+    $denuncias = $todas;
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -42,34 +79,33 @@ exigirLogin();
     <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom:2rem;">
       <div class="stat-card">
         <div class="stat-icon stat-icon-blue"><i class="bi bi-clipboard-data"></i></div>
-        <div class="num">5</div>
+        <div class="num"><?php echo count($todas); ?></div>
         <div class="label">Total registradas</div>
       </div>
       <div class="stat-card">
         <div class="stat-icon stat-icon-yellow"><i class="bi bi-hourglass-split"></i></div>
-        <div class="num">2</div>
+        <div class="num"><?php echo $totalPendentes; ?></div>
         <div class="label">Pendentes</div>
       </div>
       <div class="stat-card">
         <div class="stat-icon stat-icon-green"><i class="bi bi-check-circle"></i></div>
-        <div class="num">2</div>
+        <div class="num"><?php echo $totalResolvidas; ?></div>
         <div class="label">Resolvidas</div>
       </div>
     </div>
 
-    <!-- Tabela / cards de denúncias -->
+    <!-- Tabela de denúncias -->
     <div class="table-card fade-in">
 
       <!-- Header da tabela com busca -->
       <div style="padding:1.25rem 1.5rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; border-bottom:1px solid var(--gray-100);">
         <h3 style="font-size:.95rem; font-weight:700;">Suas denúncias</h3>
-        <div style="position:relative;">
+        <form method="GET" action="minhas-denuncias.php" style="position:relative;">
           <i class="bi bi-search" style="position:absolute; left:.8rem; top:50%; transform:translateY(-50%); color:var(--gray-400); font-size:.85rem;"></i>
-          <input type="text" class="form-control-ca" placeholder="Buscar denúncias..." style="padding-left:2.3rem; font-size:.85rem; width:220px;">
-        </div>
+          <input type="text" name="busca" value="<?php echo e($busca); ?>" class="form-control-ca" placeholder="Buscar denúncias..." style="padding-left:2.3rem; font-size:.85rem; width:220px;">
+        </form>
       </div>
 
-      <!-- Desktop: tabela -->
       <div style="overflow-x:auto;">
         <table class="table-ca">
           <thead>
@@ -83,66 +119,32 @@ exigirLogin();
             </tr>
           </thead>
           <tbody>
+            <?php if (count($denuncias) == 0) { ?>
+              <tr>
+                <td colspan="6" style="text-align:center; color:var(--text-muted); padding:2rem;">
+                  <?php if ($busca != '') { ?>
+                    Nenhuma denúncia encontrada para "<?php echo e($busca); ?>".
+                  <?php } else { ?>
+                    Você ainda não registrou nenhuma denúncia.
+                  <?php } ?>
+                </td>
+              </tr>
+            <?php } ?>
+
+            <?php foreach ($denuncias as $denuncia) { ?>
             <tr>
-              <td style="font-weight:600; max-width:200px;">Buraco profundo na Rua das Acácias</td>
-              <td><span class="badge-ca badge-categoria"><i class="bi bi-cone-striped"></i> Via Pública</span></td>
-              <td>Centro</td>
-              <td><span class="badge-ca badge-pendente">Pendente</span></td>
-              <td style="color:var(--text-muted); font-size:.85rem;">10 jun. 2026</td>
+              <td style="font-weight:600; max-width:200px;"><?php echo e($denuncia['titulo']); ?></td>
+              <td><span class="badge-ca badge-categoria"><i class="bi <?php echo e($denuncia['categoria_icone']); ?>"></i> <?php echo e($denuncia['categoria_nome']); ?></span></td>
+              <td><?php echo e($denuncia['bairro']); ?></td>
+              <td><span class="badge-ca <?php echo classeStatus($denuncia['status_id']); ?>"><?php echo e($denuncia['status_nome']); ?></span></td>
+              <td style="color:var(--text-muted); font-size:.85rem;"><?php echo formatarData($denuncia['data_criacao']); ?></td>
               <td>
-                <a href="denuncia.php" class="btn-ca btn-outline btn-sm">
+                <a href="denuncia.php?id=<?php echo $denuncia['id']; ?>" class="btn-ca btn-outline btn-sm">
                   <i class="bi bi-eye"></i> Visualizar
                 </a>
               </td>
             </tr>
-            <tr>
-              <td style="font-weight:600; max-width:200px;">Postes apagados na Av. Brasil</td>
-              <td><span class="badge-ca badge-categoria"><i class="bi bi-lightbulb"></i> Iluminação</span></td>
-              <td>Vila Nova</td>
-              <td><span class="badge-ca badge-analise">Em análise</span></td>
-              <td style="color:var(--text-muted); font-size:.85rem;">8 jun. 2026</td>
-              <td>
-                <a href="denuncia.php" class="btn-ca btn-outline btn-sm">
-                  <i class="bi bi-eye"></i> Visualizar
-                </a>
-              </td>
-            </tr>
-            <tr>
-              <td style="font-weight:600; max-width:200px;">Vazamento de água há duas semanas</td>
-              <td><span class="badge-ca badge-categoria"><i class="bi bi-droplet"></i> Saneamento</span></td>
-              <td>Jardim América</td>
-              <td><span class="badge-ca badge-resolvido">Resolvido</span></td>
-              <td style="color:var(--text-muted); font-size:.85rem;">2 jun. 2026</td>
-              <td>
-                <a href="denuncia.php" class="btn-ca btn-outline btn-sm">
-                  <i class="bi bi-eye"></i> Visualizar
-                </a>
-              </td>
-            </tr>
-            <tr>
-              <td style="font-weight:600; max-width:200px;">Lixo acumulado no parque municipal</td>
-              <td><span class="badge-ca badge-categoria"><i class="bi bi-tree"></i> Meio Ambiente</span></td>
-              <td>Parque Sul</td>
-              <td><span class="badge-ca badge-pendente">Pendente</span></td>
-              <td style="color:var(--text-muted); font-size:.85rem;">7 jun. 2026</td>
-              <td>
-                <a href="denuncia.php" class="btn-ca btn-outline btn-sm">
-                  <i class="bi bi-eye"></i> Visualizar
-                </a>
-              </td>
-            </tr>
-            <tr>
-              <td style="font-weight:600; max-width:200px;">Calçada irregular na Rua Tiradentes</td>
-              <td><span class="badge-ca badge-categoria"><i class="bi bi-cone-striped"></i> Via Pública</span></td>
-              <td>Santa Luzia</td>
-              <td><span class="badge-ca badge-resolvido">Resolvido</span></td>
-              <td style="color:var(--text-muted); font-size:.85rem;">5 jun. 2026</td>
-              <td>
-                <a href="denuncia.php" class="btn-ca btn-outline btn-sm">
-                  <i class="bi bi-eye"></i> Visualizar
-                </a>
-              </td>
-            </tr>
+            <?php } ?>
           </tbody>
         </table>
       </div><!-- /overflow -->
