@@ -38,6 +38,11 @@ $protocolo = '#' . str_pad($denuncia['id'], 4, '0', STR_PAD_LEFT);
 
 // Tem localização no mapa?
 $temMapa = ($denuncia['latitude'] !== null && $denuncia['longitude'] !== null);
+
+// O autor pode editar enquanto a denúncia estiver Pendente
+$podeEditar = usuarioLogado()
+    && $denuncia['usuario_id'] == $_SESSION['usuario_id']
+    && $denuncia['status_id'] == STATUS_PENDENTE;
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -216,6 +221,11 @@ $temMapa = ($denuncia['latitude'] !== null && $denuncia['longitude'] !== null);
       <button class="btn-ca btn-ghost" onclick="navigator.share ? navigator.share({title:'Cidade Ativa', url:window.location.href}) : alert('Copie o link: ' + window.location.href)">
         <i class="bi bi-share"></i> Compartilhar
       </button>
+      <?php if ($podeEditar) { ?>
+        <a href="editar-denuncia.php?id=<?php echo $denuncia['id']; ?>" class="btn-ca btn-outline">
+          <i class="bi bi-pencil"></i> Editar
+        </a>
+      <?php } ?>
       <a href="nova-denuncia.php" class="btn-ca btn-primary" style="margin-left:auto;">
         <i class="bi bi-plus-circle"></i> Registrar denúncia similar
       </a>

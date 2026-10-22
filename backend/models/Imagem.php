@@ -47,3 +47,30 @@ function listarImagens($conexao, $denunciaId)
     }
     return $lista;
 }
+
+// Busca uma foto pelo ID. Retorna um array ou null.
+function buscarImagemPorId($conexao, $id)
+{
+    $sql = "SELECT * FROM imagem WHERE id = ?";
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "i", $id);
+    mysqli_stmt_execute($stmt);
+    $resultado = mysqli_stmt_get_result($stmt);
+
+    return mysqli_fetch_assoc($resultado);
+}
+
+// Apaga uma foto: primeiro o arquivo da pasta uploads, depois o registro
+function excluirImagem($conexao, $imagem)
+{
+    $arquivo = PASTA_UPLOADS . $imagem['caminho'];
+    if (file_exists($arquivo)) {
+        unlink($arquivo); // unlink = apagar arquivo
+    }
+
+    $sql = "DELETE FROM imagem WHERE id = ?";
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "i", $imagem['id']);
+
+    return mysqli_stmt_execute($stmt);
+}

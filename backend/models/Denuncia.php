@@ -21,6 +21,30 @@ function cadastrarDenuncia($conexao, $titulo, $descricao, $endereco, $bairro, $l
     return 0;
 }
 
+// Atualiza os dados de uma denúncia (usado quando o autor edita)
+function atualizarDenuncia($conexao, $id, $titulo, $descricao, $endereco, $bairro, $latitude, $longitude, $categoriaId)
+{
+    $sql = "UPDATE denuncia
+            SET titulo = ?, descricao = ?, endereco = ?, bairro = ?, latitude = ?, longitude = ?, categoria_id = ?
+            WHERE id = ?";
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "ssssddii", $titulo, $descricao, $endereco, $bairro, $latitude, $longitude, $categoriaId, $id);
+
+    return mysqli_stmt_execute($stmt);
+}
+
+// Exclui uma denúncia de vez.
+// O banco apaga junto as imagens, comentários e histórico (ON DELETE CASCADE),
+// mas os ARQUIVOS das fotos precisam ser apagados antes, pelo PHP.
+function excluirDenuncia($conexao, $id)
+{
+    $sql = "DELETE FROM denuncia WHERE id = ?";
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "i", $id);
+
+    return mysqli_stmt_execute($stmt);
+}
+
 // ------------------------------------------------------------
 // Histórico de status
 // ------------------------------------------------------------

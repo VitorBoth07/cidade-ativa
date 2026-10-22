@@ -159,7 +159,7 @@ $sucesso = isset($_GET['sucesso']);
 
           <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fotoInput').click()">
             <!-- name="fotos[]" com "multiple": permite escolher várias fotos -->
-            <input type="file" id="fotoInput" name="fotos[]" accept="image/png, image/jpeg, image/webp" multiple>
+            <input type="file" id="fotoInput" name="fotos[]" accept="image/png, image/jpeg, image/webp" multiple data-max="<?php echo MAX_FOTOS; ?>">
             <div class="upload-icon"><i class="bi bi-cloud-upload"></i></div>
             <p class="upload-text">
               <strong>Clique para selecionar</strong> ou arraste as imagens aqui
@@ -229,62 +229,11 @@ $sucesso = isset($_GET['sucesso']);
 
   <?php if (!$sucesso) { ?>
   <script src="js/localizacao.js"></script>
+  <script src="js/fotos.js"></script>
   <script>
     /* Contador de caracteres no título */
     document.getElementById('titulo').addEventListener('input', function () {
       document.getElementById('tituloCount').textContent = this.value.length + '/120';
-    });
-
-    /* Preview das imagens escolhidas */
-    const MAX_FOTOS = <?php echo MAX_FOTOS; ?>;
-    const fotoInput = document.getElementById('fotoInput');
-
-    fotoInput.addEventListener('change', function () {
-      const lista = document.getElementById('previewLista');
-      lista.innerHTML = '';
-
-      if (this.files.length === 0) return;
-
-      if (this.files.length > MAX_FOTOS) {
-        alert('Escolha no máximo ' + MAX_FOTOS + ' fotos.');
-        this.value = '';
-        return;
-      }
-
-      /* Mostra uma miniatura para cada foto (o FileReader lê a imagem) */
-      for (let i = 0; i < this.files.length; i++) {
-        const leitor = new FileReader();
-        leitor.onload = function (e) {
-          const img = document.createElement('img');
-          img.src = e.target.result;
-          img.style.width = '100%';
-          img.style.height = '110px';
-          img.style.objectFit = 'cover';
-          img.style.borderRadius = 'var(--radius)';
-          lista.appendChild(img);
-        };
-        leitor.readAsDataURL(this.files[i]);
-      }
-
-      document.getElementById('imgPreview').style.display = 'block';
-      document.getElementById('uploadZone').style.display = 'none';
-    });
-
-    document.getElementById('removeImg').addEventListener('click', function () {
-      fotoInput.value = '';
-      document.getElementById('imgPreview').style.display = 'none';
-      document.getElementById('uploadZone').style.display = 'block';
-    });
-
-    /* Drag & drop */
-    const zone = document.getElementById('uploadZone');
-    zone.addEventListener('dragover', e => { e.preventDefault(); zone.style.borderColor = 'var(--primary)'; });
-    zone.addEventListener('dragleave', () => { zone.style.borderColor = ''; });
-    zone.addEventListener('drop', e => {
-      e.preventDefault();
-      zone.style.borderColor = '';
-      fotoInput.files = e.dataTransfer.files;
-      fotoInput.dispatchEvent(new Event('change'));
     });
 
     /* Validação no navegador (o PHP valida de novo no servidor) */

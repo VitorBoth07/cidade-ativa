@@ -139,9 +139,16 @@ if ($busca != '') {
               <td><span class="badge-ca <?php echo classeStatus($denuncia['status_id']); ?>"><?php echo e($denuncia['status_nome']); ?></span></td>
               <td style="color:var(--text-muted); font-size:.85rem;"><?php echo formatarData($denuncia['data_criacao']); ?></td>
               <td>
-                <a href="denuncia.php?id=<?php echo $denuncia['id']; ?>" class="btn-ca btn-outline btn-sm">
-                  <i class="bi bi-eye"></i> Visualizar
-                </a>
+                <div class="table-actions">
+                  <a href="denuncia.php?id=<?php echo $denuncia['id']; ?>" class="btn-ca btn-outline btn-sm">
+                    <i class="bi bi-eye"></i> Visualizar
+                  </a>
+                  <?php if ($denuncia['status_id'] == STATUS_PENDENTE) { ?>
+                    <a href="editar-denuncia.php?id=<?php echo $denuncia['id']; ?>" class="btn-ca btn-ghost btn-sm" title="Editar">
+                      <i class="bi bi-pencil"></i>
+                    </a>
+                  <?php } ?>
+                </div>
               </td>
             </tr>
             <?php } ?>
