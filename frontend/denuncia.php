@@ -5,6 +5,7 @@ require_once '../backend/config/Database.php';
 require_once '../backend/includes/funcoes.php';
 require_once '../backend/models/Denuncia.php';
 require_once '../backend/models/Imagem.php';
+require_once '../backend/models/Comentario.php';
 
 // Usado no menu para destacar a página atual
 $paginaAtual = 'denuncia';
@@ -26,6 +27,7 @@ if (!$denuncia) {
 
 $imagens   = listarImagens($conexao, $id);
 $historico = listarHistorico($conexao, $id);
+$comentarios = listarComentarios($conexao, $id);
 
 // Nome do autor (se a conta foi excluída, o autor fica NULL)
 $autor = 'Usuário removido';
@@ -211,6 +213,65 @@ $podeEditar = usuarioLogado()
         <?php } ?>
 
       </div>
+    </div>
+
+    <!-- Comentários -->
+    <div id="comentarios" style="background:var(--white); border-radius:var(--radius-lg); padding:1.75rem; border:1px solid var(--gray-200); box-shadow:var(--shadow-sm); margin-bottom:1.5rem;">
+      <h2 style="font-size:1rem; margin-bottom:1.25rem; display:flex; align-items:center; gap:.5rem;">
+        <i class="bi bi-chat-dots" style="color:var(--primary);"></i> Comentários (<?php echo count($comentarios); ?>)
+      </h2>
+
+      <?php if (count($comentarios) == 0) { ?>
+        <p style="font-size:.875rem; color:var(--text-muted); margin-bottom:1rem;">Ainda não há comentários. Seja o primeiro!</p>
+      <?php } ?>
+
+      <?php foreach ($comentarios as $comentario) {
+          // Nome de quem comentou (conta excluída fica sem nome)
+          $nomeComentario = 'Usuário removido';
+          if ($comentario['usuario_nome']) {
+              $nomeComentario = $comentario['usuario_nome'];
+          }
+          $ehModeracao = ($comentario['usuario_tipo'] == 'administrador');
+      ?>
+        <div style="display:flex; gap:.75rem; padding:.85rem 0; border-bottom:1px solid var(--gray-100);">
+          <!-- Círculo com a primeira letra do nome -->
+          <div style="width:34px; height:34px; flex-shrink:0; border-radius:50%; background:<?php echo $ehModeracao ? 'var(--primary)' : 'var(--gray-200)'; ?>; color:<?php echo $ehModeracao ? 'white' : 'var(--gray-600)'; ?>; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:.85rem;">
+            <?php echo e(mb_strtoupper(mb_substr($nomeComentario, 0, 1))); ?>
+          </div>
+          <div style="flex:1;">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; margin-bottom:.25rem;">
+              <span style="font-weight:600; font-size:.875rem;">
+                <?php echo e($nomeComentario); ?>
+                <?php if ($ehModeracao) { ?>
+                  <span class="badge-ca badge-analise" style="font-size:.65rem; margin-left:.35rem;">Moderação</span>
+                <?php } ?>
+              </span>
+              <span style="font-size:.78rem; color:var(--text-muted);"><?php echo formatarDataHora($comentario['data_comentario']); ?></span>
+            </div>
+            <p style="font-size:.875rem; line-height:1.6;"><?php echo nl2br(e($comentario['texto'])); ?></p>
+          </div>
+        </div>
+      <?php } ?>
+
+      <?php if ($denuncia['status_id'] == STATUS_REMOVIDA) { ?>
+        <p style="font-size:.85rem; color:var(--text-muted); margin-top:1rem;">Comentários encerrados para denúncias removidas.</p>
+      <?php } elseif (usuarioLogado()) { ?>
+        <!-- Formulário de novo comentário -->
+        <form method="POST" action="../backend/controllers/ComentarioController.php" style="margin-top:1rem;">
+          <input type="hidden" name="acao" value="comentar">
+          <input type="hidden" name="denuncia_id" value="<?php echo $denuncia['id']; ?>">
+          <textarea name="texto" class="form-control-ca" rows="3" maxlength="1000" placeholder="Escreva um comentário..." required></textarea>
+          <div style="display:flex; justify-content:flex-end; margin-top:.75rem;">
+            <button type="submit" class="btn-ca btn-primary btn-sm">
+              <i class="bi bi-send-fill"></i> Enviar
+            </button>
+          </div>
+        </form>
+      <?php } else { ?>
+        <p style="font-size:.85rem; color:var(--text-muted); margin-top:1rem;">
+          <a href="login.php" style="font-weight:600;">Entre na sua conta</a> para comentar.
+        </p>
+      <?php } ?>
     </div>
 
     <!-- Ações -->
