@@ -215,6 +215,40 @@ $podeEditar = usuarioLogado()
       </div>
     </div>
 
+    <?php if (ehAdmin()) { ?>
+    <!-- Moderação (só o administrador vê) -->
+    <div style="background:var(--white); border-radius:var(--radius-lg); padding:1.75rem; border:1px solid var(--gray-200); box-shadow:var(--shadow-sm); margin-bottom:1.5rem;">
+      <h2 style="font-size:1rem; margin-bottom:1.25rem; display:flex; align-items:center; gap:.5rem;">
+        <i class="bi bi-shield-check" style="color:var(--primary);"></i> Moderação
+      </h2>
+
+      <form method="POST" action="../backend/controllers/AdminController.php">
+        <input type="hidden" name="acao" value="alterar_status">
+        <input type="hidden" name="denuncia_id" value="<?php echo $denuncia['id']; ?>">
+        <input type="hidden" name="voltar" value="detalhe">
+
+        <div style="display:grid; grid-template-columns:200px 1fr; gap:1rem;">
+          <div class="form-group">
+            <label class="form-label" for="statusModeracao">Novo status</label>
+            <select id="statusModeracao" name="status_id" class="form-control-ca">
+              <?php foreach (listarStatus($conexao) as $status) { ?>
+                <option value="<?php echo $status['id']; ?>" <?php if ($status['id'] == $denuncia['status_id']) echo 'selected'; ?>><?php echo e($status['nome']); ?></option>
+              <?php } ?>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="observacao">Observação <span style="font-weight:400; color:var(--text-muted);">(aparece no histórico)</span></label>
+            <input type="text" id="observacao" name="observacao" class="form-control-ca" maxlength="255" placeholder="Ex: Equipe enviada ao local">
+          </div>
+        </div>
+
+        <button type="submit" class="btn-ca btn-primary btn-sm">
+          <i class="bi bi-check-lg"></i> Atualizar status
+        </button>
+      </form>
+    </div>
+    <?php } ?>
+
     <!-- Comentários -->
     <div id="comentarios" style="background:var(--white); border-radius:var(--radius-lg); padding:1.75rem; border:1px solid var(--gray-200); box-shadow:var(--shadow-sm); margin-bottom:1.5rem;">
       <h2 style="font-size:1rem; margin-bottom:1.25rem; display:flex; align-items:center; gap:.5rem;">

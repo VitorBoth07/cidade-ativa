@@ -45,6 +45,16 @@ function excluirDenuncia($conexao, $id)
     return mysqli_stmt_execute($stmt);
 }
 
+// Muda o status de uma denúncia (usado pelo administrador)
+function atualizarStatus($conexao, $id, $statusId)
+{
+    $sql = "UPDATE denuncia SET status_id = ? WHERE id = ?";
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "ii", $statusId, $id);
+
+    return mysqli_stmt_execute($stmt);
+}
+
 // ------------------------------------------------------------
 // Histórico de status
 // ------------------------------------------------------------
