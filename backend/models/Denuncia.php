@@ -242,3 +242,50 @@ function listarHistorico($conexao, $denunciaId)
     }
     return $lista;
 }
+
+// ------------------------------------------------------------
+// Estatísticas do painel administrativo
+// (denúncias removidas não entram nas contagens)
+// ------------------------------------------------------------
+
+// Quantidade de denúncias em cada mês de um ano.
+// Se $somenteResolvidas for true, conta só as resolvidas.
+// Retorna um array assim: array(6 => 4, 7 => 1)  (mês => quantidade)
+function contarDenunciasPorMes($conexao, $ano, $somenteResolvidas)
+{
+    $sql = "SELECT MONTH(data_criacao) AS mes, COUNT(*) AS total
+            FROM denuncia
+            WHERE YEAR(data_criacao) = ? AND status_id <> " . STATUS_REMOVIDA;
+    if ($somenteResolvidas) {
+        $sql .= " AND status_id = " . STATUS_RESOLVIDA;
+    }
+    $sql .= " GROUP BY MONTH(data_criacao)";
+
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "i", $ano);
+    mysqli_stmt_execute($stmt);
+    $resultado = mysqli_stmt_get_result($stmt);
+
+    $meses = array();
+    while ($linha = mysqli_fetch_assoc($resultado)) {
+        $meses[$linha['mes']] = $linha['total'];
+    }
+    return $meses;
+}
+
+// Quantidade de denúncias em cada categoria (da maior para a menor)
+function contarDenunciasPorCategoria($conexao)
+{
+    $sql = "SELECT c.nome, c.icone, COUNT(d.id) AS total
+            FROM categoria c
+            LEFT JOIN denuncia d ON d.categoria_id = c.id AND d.status_id <> " . STATUS_REMOVIDA . "
+            GROUP BY c.id, c.nome, c.icone
+            ORDER BY total DESC, c.nome";
+    $resultado = mysqli_query($conexao, $sql);
+
+    $lista = array();
+    while ($linha = mysqli_fetch_assoc($resultado)) {
+        $lista[] = $linha;
+    }
+    return $lista;
+}

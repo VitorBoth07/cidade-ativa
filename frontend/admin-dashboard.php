@@ -1,13 +1,67 @@
 <?php
 // Configurações, sessão e funções auxiliares
 require_once '../backend/config/config.php';
+require_once '../backend/config/Database.php';
 require_once '../backend/includes/funcoes.php';
+require_once '../backend/models/Denuncia.php';
 
 // Usado no menu para destacar a página atual
 $paginaAtual = 'admin-dashboard';
 
 // Página restrita: só o administrador pode acessar
 exigirAdmin();
+
+$conexao = conectar();
+
+// ------------------------------------------------------------
+// Cartões de resumo
+// ------------------------------------------------------------
+$totalGeral      = contarDenuncias($conexao, array());
+$totalPendentes  = contarDenuncias($conexao, array('status' => array(STATUS_PENDENTE)));
+$totalAnalise    = contarDenuncias($conexao, array('status' => array(STATUS_EM_ANALISE)));
+$totalResolvidas = contarDenuncias($conexao, array('status' => array(STATUS_RESOLVIDA)));
+
+// ------------------------------------------------------------
+// Gráfico por mês: de janeiro a dezembro do ano atual
+// ------------------------------------------------------------
+$ano = date('Y');
+$totaisMes     = contarDenunciasPorMes($conexao, $ano, false);
+$resolvidasMes = contarDenunciasPorMes($conexao, $ano, true);
+$nomesMeses = array('', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez');
+
+$grafico = array();
+$maiorTotal = 1; // usado para calcular a altura das barras (evita divisão por zero)
+for ($mes = 1; $mes <= 12; $mes++) {
+    // Meses sem nenhuma denúncia ficam com zero
+    $total = 0;
+    if (isset($totaisMes[$mes])) {
+        $total = $totaisMes[$mes];
+    }
+    $resolvidas = 0;
+    if (isset($resolvidasMes[$mes])) {
+        $resolvidas = $resolvidasMes[$mes];
+    }
+
+    if ($total > $maiorTotal) {
+        $maiorTotal = $total;
+    }
+    $grafico[] = array(
+        'nome'       => $nomesMeses[$mes],
+        'total'      => $total,
+        'resolvidas' => $resolvidas
+    );
+}
+
+// ------------------------------------------------------------
+// Barras por categoria
+// ------------------------------------------------------------
+$porCategoria = contarDenunciasPorCategoria($conexao);
+$coresCategoria = array('var(--primary)', 'var(--warning)', '#06B6D4', 'var(--success)', 'var(--danger)', 'var(--gray-500)');
+
+// ------------------------------------------------------------
+// Denúncias mais recentes (inclui as removidas)
+// ------------------------------------------------------------
+$recentes = listarDenuncias($conexao, array('incluir_removidas' => true), 'recentes', 5, 0);
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -32,7 +86,7 @@ exigirAdmin();
       <div class="admin-header">
         <div>
           <h1>Dashboard</h1>
-          <p style="color:var(--text-muted); font-size:.875rem;">Visão geral do sistema &bull; Atualizado em 12 jun. 2026</p>
+          <p style="color:var(--text-muted); font-size:.875rem;">Visão geral do sistema &bull; Atualizado em <?php echo formatarData(date('Y-m-d')); ?></p>
         </div>
         <a href="admin-denuncias.php" class="btn-ca btn-primary btn-sm">
           <i class="bi bi-eye"></i> Ver denúncias
@@ -45,22 +99,22 @@ exigirAdmin();
       <div class="stats-grid fade-in">
         <div class="stat-card">
           <div class="stat-icon stat-icon-blue"><i class="bi bi-clipboard-data-fill"></i></div>
-          <div class="num">1.248</div>
+          <div class="num"><?php echo $totalGeral; ?></div>
           <div class="label">Total de denúncias</div>
         </div>
         <div class="stat-card">
           <div class="stat-icon stat-icon-yellow"><i class="bi bi-hourglass-split"></i></div>
-          <div class="num">817</div>
+          <div class="num"><?php echo $totalPendentes; ?></div>
           <div class="label">Pendentes</div>
         </div>
         <div class="stat-card">
           <div class="stat-icon stat-icon-sky"><i class="bi bi-arrow-repeat"></i></div>
-          <div class="num">89</div>
+          <div class="num"><?php echo $totalAnalise; ?></div>
           <div class="label">Em análise</div>
         </div>
         <div class="stat-card">
           <div class="stat-icon stat-icon-green"><i class="bi bi-check2-circle"></i></div>
-          <div class="num">342</div>
+          <div class="num"><?php echo $totalResolvidas; ?></div>
           <div class="label">Resolvidas</div>
         </div>
       </div>
@@ -76,58 +130,25 @@ exigirAdmin();
         </div>
 
         <div class="chart-bars">
-          <!-- Jan -->
+          <?php foreach ($grafico as $mes) {
+              // Altura de cada barra em % (a maior barra do gráfico = 100%)
+              $alturaTotal      = round($mes['total'] / $maiorTotal * 100);
+              $alturaResolvidas = round($mes['resolvidas'] / $maiorTotal * 100);
+          ?>
           <div class="chart-bar-col">
             <div style="display:flex; gap:3px; width:100%; align-items:flex-end; height:100%;">
-              <div class="chart-bar bar-blue" style="flex:1; height:60%;"></div>
-              <div class="chart-bar bar-green" style="flex:1; height:22%;"></div>
+              <div class="chart-bar bar-blue" style="flex:1; height:<?php echo $alturaTotal; ?>%;" title="<?php echo $mes['total']; ?> denúncia(s)"></div>
+              <div class="chart-bar bar-green" style="flex:1; height:<?php echo $alturaResolvidas; ?>%;" title="<?php echo $mes['resolvidas']; ?> resolvida(s)"></div>
             </div>
           </div>
-          <!-- Fev -->
-          <div class="chart-bar-col">
-            <div style="display:flex; gap:3px; width:100%; align-items:flex-end; height:100%;">
-              <div class="chart-bar bar-blue" style="flex:1; height:75%;"></div>
-              <div class="chart-bar bar-green" style="flex:1; height:30%;"></div>
-            </div>
-          </div>
-          <!-- Mar -->
-          <div class="chart-bar-col">
-            <div style="display:flex; gap:3px; width:100%; align-items:flex-end; height:100%;">
-              <div class="chart-bar bar-blue" style="flex:1; height:85%;"></div>
-              <div class="chart-bar bar-green" style="flex:1; height:40%;"></div>
-            </div>
-          </div>
-          <!-- Abr -->
-          <div class="chart-bar-col">
-            <div style="display:flex; gap:3px; width:100%; align-items:flex-end; height:100%;">
-              <div class="chart-bar bar-blue" style="flex:1; height:70%;"></div>
-              <div class="chart-bar bar-green" style="flex:1; height:35%;"></div>
-            </div>
-          </div>
-          <!-- Mai -->
-          <div class="chart-bar-col">
-            <div style="display:flex; gap:3px; width:100%; align-items:flex-end; height:100%;">
-              <div class="chart-bar bar-blue" style="flex:1; height:90%;"></div>
-              <div class="chart-bar bar-green" style="flex:1; height:50%;"></div>
-            </div>
-          </div>
-          <!-- Jun -->
-          <div class="chart-bar-col">
-            <div style="display:flex; gap:3px; width:100%; align-items:flex-end; height:100%;">
-              <div class="chart-bar bar-blue" style="flex:1; height:100%;"></div>
-              <div class="chart-bar bar-green" style="flex:1; height:27%;"></div>
-            </div>
-          </div>
+          <?php } ?>
         </div>
 
         <!-- Labels dos meses -->
         <div style="display:flex; gap:1.25rem; margin-top:.75rem;">
-          <div class="chart-label" style="flex:1;">Jan</div>
-          <div class="chart-label" style="flex:1;">Fev</div>
-          <div class="chart-label" style="flex:1;">Mar</div>
-          <div class="chart-label" style="flex:1;">Abr</div>
-          <div class="chart-label" style="flex:1;">Mai</div>
-          <div class="chart-label" style="flex:1;">Jun</div>
+          <?php foreach ($grafico as $mes) { ?>
+            <div class="chart-label" style="flex:1;"><?php echo $mes['nome']; ?></div>
+          <?php } ?>
         </div>
       </div>
 
@@ -137,49 +158,25 @@ exigirAdmin();
 
         <div style="display:flex; flex-direction:column; gap:1rem;">
 
-          <!-- Via Pública -->
+          <?php foreach ($porCategoria as $indice => $categoria) {
+              // Porcentagem em relação ao total (cuidado com divisão por zero)
+              $porcentagem = 0;
+              if ($totalGeral > 0) {
+                  $porcentagem = round($categoria['total'] / $totalGeral * 100);
+              }
+              // Cada categoria usa uma cor da lista (volta ao início se acabar)
+              $cor = $coresCategoria[$indice % count($coresCategoria)];
+          ?>
           <div>
             <div style="display:flex; justify-content:space-between; font-size:.85rem; margin-bottom:.4rem;">
-              <span style="font-weight:600;"><i class="bi bi-cone-striped"></i> Via Pública</span>
-              <span style="color:var(--text-muted);">512 &nbsp;(41%)</span>
+              <span style="font-weight:600;"><i class="bi <?php echo e($categoria['icone']); ?>"></i> <?php echo e($categoria['nome']); ?></span>
+              <span style="color:var(--text-muted);"><?php echo $categoria['total']; ?> &nbsp;(<?php echo $porcentagem; ?>%)</span>
             </div>
             <div style="height:10px; background:var(--gray-100); border-radius:99px; overflow:hidden;">
-              <div style="height:100%; width:41%; background:var(--primary); border-radius:99px;"></div>
+              <div style="height:100%; width:<?php echo $porcentagem; ?>%; background:<?php echo $cor; ?>; border-radius:99px;"></div>
             </div>
           </div>
-
-          <!-- Iluminação -->
-          <div>
-            <div style="display:flex; justify-content:space-between; font-size:.85rem; margin-bottom:.4rem;">
-              <span style="font-weight:600;"><i class="bi bi-lightbulb"></i> Iluminação</span>
-              <span style="color:var(--text-muted);">324 &nbsp;(26%)</span>
-            </div>
-            <div style="height:10px; background:var(--gray-100); border-radius:99px; overflow:hidden;">
-              <div style="height:100%; width:26%; background:var(--warning); border-radius:99px;"></div>
-            </div>
-          </div>
-
-          <!-- Saneamento -->
-          <div>
-            <div style="display:flex; justify-content:space-between; font-size:.85rem; margin-bottom:.4rem;">
-              <span style="font-weight:600;"><i class="bi bi-droplet"></i> Saneamento</span>
-              <span style="color:var(--text-muted);">262 &nbsp;(21%)</span>
-            </div>
-            <div style="height:10px; background:var(--gray-100); border-radius:99px; overflow:hidden;">
-              <div style="height:100%; width:21%; background:#06B6D4; border-radius:99px;"></div>
-            </div>
-          </div>
-
-          <!-- Meio Ambiente -->
-          <div>
-            <div style="display:flex; justify-content:space-between; font-size:.85rem; margin-bottom:.4rem;">
-              <span style="font-weight:600;"><i class="bi bi-tree"></i> Meio Ambiente</span>
-              <span style="color:var(--text-muted);">150 &nbsp;(12%)</span>
-            </div>
-            <div style="height:10px; background:var(--gray-100); border-radius:99px; overflow:hidden;">
-              <div style="height:100%; width:12%; background:var(--success); border-radius:99px;"></div>
-            </div>
-          </div>
+          <?php } ?>
 
         </div>
       </div>
@@ -201,27 +198,15 @@ exigirAdmin();
             </tr>
           </thead>
           <tbody>
+            <?php foreach ($recentes as $denuncia) { ?>
             <tr>
-              <td style="color:var(--text-muted); font-size:.82rem;">#2026-0042</td>
-              <td style="font-weight:600;">Buraco na Rua das Acácias</td>
-              <td><span class="badge-ca badge-categoria">Via Pública</span></td>
-              <td><span class="badge-ca badge-pendente">Pendente</span></td>
-              <td style="color:var(--text-muted); font-size:.85rem;">10 jun. 2026</td>
+              <td style="color:var(--text-muted); font-size:.82rem;">#<?php echo str_pad($denuncia['id'], 4, '0', STR_PAD_LEFT); ?></td>
+              <td style="font-weight:600;"><a href="denuncia.php?id=<?php echo $denuncia['id']; ?>" style="color:inherit;"><?php echo e($denuncia['titulo']); ?></a></td>
+              <td><span class="badge-ca badge-categoria"><?php echo e($denuncia['categoria_nome']); ?></span></td>
+              <td><span class="badge-ca <?php echo classeStatus($denuncia['status_id']); ?>"><?php echo e($denuncia['status_nome']); ?></span></td>
+              <td style="color:var(--text-muted); font-size:.85rem;"><?php echo formatarData($denuncia['data_criacao']); ?></td>
             </tr>
-            <tr>
-              <td style="color:var(--text-muted); font-size:.82rem;">#2026-0041</td>
-              <td style="font-weight:600;">Postes apagados na Av. Brasil</td>
-              <td><span class="badge-ca badge-categoria">Iluminação</span></td>
-              <td><span class="badge-ca badge-analise">Em análise</span></td>
-              <td style="color:var(--text-muted); font-size:.85rem;">8 jun. 2026</td>
-            </tr>
-            <tr>
-              <td style="color:var(--text-muted); font-size:.82rem;">#2026-0040</td>
-              <td style="font-weight:600;">Lixo no parque municipal</td>
-              <td><span class="badge-ca badge-categoria">Meio Ambiente</span></td>
-              <td><span class="badge-ca badge-pendente">Pendente</span></td>
-              <td style="color:var(--text-muted); font-size:.85rem;">7 jun. 2026</td>
-            </tr>
+            <?php } ?>
           </tbody>
         </table>
       </div>
