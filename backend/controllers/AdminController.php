@@ -8,6 +8,7 @@ require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/../includes/funcoes.php';
 require_once __DIR__ . '/../models/Denuncia.php';
+require_once __DIR__ . '/../models/Usuario.php';
 
 // Todas as ações deste arquivo são exclusivas do administrador
 exigirAdmin();
@@ -94,6 +95,65 @@ if ($acao == 'remover') {
 
     definirMensagem('success', 'Denúncia #' . $denunciaId . ' marcada como removida.');
     redirecionar(enderecoDeVolta($denunciaId));
+}
+
+// ------------------------------------------------------------
+// ALTERAR TIPO DE UM USUÁRIO (usuário comum <-> administrador)
+// ------------------------------------------------------------
+if ($acao == 'alterar_tipo') {
+
+    $usuarioId = (int) $_POST['usuario_id'];
+    $tipo      = $_POST['tipo'];
+
+    // O administrador não pode tirar o próprio acesso
+    if ($usuarioId == $_SESSION['usuario_id']) {
+        definirMensagem('warning', 'Você não pode alterar o seu próprio tipo de conta.');
+        redirecionar(URL_FRONTEND . 'admin-usuarios.php');
+    }
+    if ($tipo != 'usuario' && $tipo != 'administrador') {
+        definirMensagem('danger', 'Tipo de usuário inválido.');
+        redirecionar(URL_FRONTEND . 'admin-usuarios.php');
+    }
+
+    $usuario = buscarUsuarioPorId($conexao, $usuarioId);
+    if (!$usuario) {
+        definirMensagem('danger', 'Usuário não encontrado.');
+        redirecionar(URL_FRONTEND . 'admin-usuarios.php');
+    }
+
+    alterarTipoUsuario($conexao, $usuarioId, $tipo);
+
+    if ($tipo == 'administrador') {
+        definirMensagem('success', $usuario['nome'] . ' agora é administrador.');
+    } else {
+        definirMensagem('success', $usuario['nome'] . ' agora é usuário comum.');
+    }
+    redirecionar(URL_FRONTEND . 'admin-usuarios.php');
+}
+
+// ------------------------------------------------------------
+// EXCLUIR USUÁRIO
+// As denúncias e comentários dele continuam no sistema, sem autor.
+// ------------------------------------------------------------
+if ($acao == 'excluir_usuario') {
+
+    $usuarioId = (int) $_POST['usuario_id'];
+
+    if ($usuarioId == $_SESSION['usuario_id']) {
+        definirMensagem('warning', 'Você não pode excluir a sua própria conta.');
+        redirecionar(URL_FRONTEND . 'admin-usuarios.php');
+    }
+
+    $usuario = buscarUsuarioPorId($conexao, $usuarioId);
+    if (!$usuario) {
+        definirMensagem('danger', 'Usuário não encontrado.');
+        redirecionar(URL_FRONTEND . 'admin-usuarios.php');
+    }
+
+    excluirUsuario($conexao, $usuarioId);
+
+    definirMensagem('success', 'Usuário ' . $usuario['nome'] . ' excluído.');
+    redirecionar(URL_FRONTEND . 'admin-usuarios.php');
 }
 
 redirecionar(URL_FRONTEND . 'admin-dashboard.php');

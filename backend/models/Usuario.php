@@ -87,3 +87,41 @@ function atualizarSenha($conexao, $id, $senhaHash)
 
     return mysqli_stmt_execute($stmt);
 }
+
+// ------------------------------------------------------------
+// Administração de usuários
+// ------------------------------------------------------------
+
+// Lista os usuários com a quantidade de denúncias de cada um.
+// $busca (opcional) procura no nome ou no e-mail.
+function listarUsuarios($conexao, $busca)
+{
+    $sql = "SELECT u.id, u.nome, u.email, u.telefone, u.tipo, u.data_cadastro,
+                   COUNT(d.id) AS total_denuncias
+            FROM usuario u
+            LEFT JOIN denuncia d ON d.usuario_id = u.id
+            WHERE u.nome LIKE ? OR u.email LIKE ?
+            GROUP BY u.id, u.nome, u.email, u.telefone, u.tipo, u.data_cadastro
+            ORDER BY u.nome";
+    $termo = '%' . $busca . '%';
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "ss", $termo, $termo);
+    mysqli_stmt_execute($stmt);
+    $resultado = mysqli_stmt_get_result($stmt);
+
+    $lista = array();
+    while ($linha = mysqli_fetch_assoc($resultado)) {
+        $lista[] = $linha;
+    }
+    return $lista;
+}
+
+// Muda o tipo do usuário ('usuario' ou 'administrador')
+function alterarTipoUsuario($conexao, $id, $tipo)
+{
+    $sql = "UPDATE usuario SET tipo = ? WHERE id = ?";
+    $stmt = mysqli_prepare($conexao, $sql);
+    mysqli_stmt_bind_param($stmt, "si", $tipo, $id);
+
+    return mysqli_stmt_execute($stmt);
+}

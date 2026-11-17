@@ -24,6 +24,9 @@
   <a href="admin-categorias.php" class="admin-nav-item <?php if ($paginaAtual == 'admin-categorias') echo 'active'; ?>">
     <i class="bi bi-tags"></i> Categorias
   </a>
+  <a href="admin-usuarios.php" class="admin-nav-item <?php if ($paginaAtual == 'admin-usuarios') echo 'active'; ?>">
+    <i class="bi bi-people"></i> Usuários
+  </a>
 
   <div class="admin-nav-section">Conta</div>
   <a href="perfil.php" class="admin-nav-item">
