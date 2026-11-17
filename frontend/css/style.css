@@ -889,6 +889,40 @@ textarea.form-control-ca { resize: vertical; min-height: 120px; }
   background: var(--white);
 }
 
+/* ── Seletor de ícones (categorias) ──────────────────────── */
+.icones-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .5rem;
+}
+
+.icone-opcao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .25rem;
+  padding: .6rem .3rem;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: .72rem;
+  color: var(--gray-600);
+  text-align: center;
+  transition: all var(--transition);
+}
+
+.icone-opcao i { font-size: 1.3rem; }
+.icone-opcao input { display: none; }
+.icone-opcao:hover { border-color: var(--primary); }
+
+/* Opção marcada: o ícone logo depois do botão escondido fica destacado */
+.icone-opcao input:checked + i {
+  background: var(--primary);
+  color: var(--white);
+  border-radius: var(--radius-sm);
+  padding: .15rem .5rem;
+}
+
 /* ── Responsividade ───────────────────────────────────────── */
 @media (max-width: 1024px) {
   .layout-main { grid-template-columns: 220px 1fr; }

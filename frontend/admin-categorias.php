@@ -1,13 +1,36 @@
 <?php
 // Configurações, sessão e funções auxiliares
 require_once '../backend/config/config.php';
+require_once '../backend/config/Database.php';
 require_once '../backend/includes/funcoes.php';
+require_once '../backend/models/Categoria.php';
 
 // Usado no menu para destacar a página atual
 $paginaAtual = 'admin-categorias';
 
 // Página restrita: só o administrador pode acessar
 exigirAdmin();
+
+$conexao = conectar();
+$categorias = listarCategoriasComTotal($conexao);
+
+// Modo edição: admin-categorias.php?editar=ID preenche o formulário
+$editando = null;
+if (isset($_GET['editar'])) {
+    $editando = buscarCategoriaPorId($conexao, (int) $_GET['editar']);
+}
+
+// Valores que aparecem no formulário (vazios para uma nova categoria)
+$formId        = '';
+$formNome      = '';
+$formDescricao = '';
+$formIcone     = 'bi-tag';
+if ($editando) {
+    $formId        = $editando['id'];
+    $formNome      = $editando['nome'];
+    $formDescricao = $editando['descricao'];
+    $formIcone     = $editando['icone'];
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -40,41 +63,49 @@ exigirAdmin();
       <!-- Layout: formulário + tabela lado a lado -->
       <div style="display:grid; grid-template-columns:320px 1fr; gap:1.5rem; align-items:start;">
 
-        <!-- Formulário de nova categoria -->
+        <!-- Formulário de nova categoria / edição -->
         <div class="card-ca" style="padding:1.75rem;">
           <h3 style="font-size:1rem; font-weight:700; margin-bottom:1.25rem; display:flex; align-items:center; gap:.5rem;">
-            <i class="bi bi-plus-circle" style="color:var(--primary);"></i>
-            <span id="formTitle">Nova categoria</span>
+            <i class="bi <?php echo $editando ? 'bi-pencil-square' : 'bi-plus-circle'; ?>" style="color:var(--primary);"></i>
+            <span><?php echo $editando ? 'Editar categoria' : 'Nova categoria'; ?></span>
           </h3>
 
-          <form id="categoriaForm" novalidate>
-            <input type="hidden" id="editId" value="">
+          <form method="POST" action="../backend/controllers/CategoriaController.php" novalidate>
+            <input type="hidden" name="acao" value="salvar">
+            <!-- Vazio = nova categoria; preenchido = edição -->
+            <input type="hidden" name="id" value="<?php echo e($formId); ?>">
 
             <div class="form-group">
               <label class="form-label" for="nomeCategoria">Nome da categoria <span style="color:var(--danger);">*</span></label>
-              <input type="text" id="nomeCategoria" class="form-control-ca" placeholder="Ex: Trânsito" required>
-              <span class="form-error">Informe o nome da categoria.</span>
+              <input type="text" id="nomeCategoria" name="nome" class="form-control-ca" placeholder="Ex: Trânsito" maxlength="100" value="<?php echo e($formNome); ?>" required>
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="iconeCategoria">Ícone (Bootstrap Icons)</label>
-              <input type="text" id="iconeCategoria" class="form-control-ca" placeholder="Ex: bi-car-front">
-              <p class="form-hint">Consulte <a href="https://icons.getbootstrap.com" target="_blank">icons.getbootstrap.com</a></p>
+              <label class="form-label" for="descricaoCategoria">Descrição <span style="font-weight:400; color:var(--text-muted);">(opcional)</span></label>
+              <input type="text" id="descricaoCategoria" name="descricao" class="form-control-ca" placeholder="Ex: Semáforos, sinalização e faixas" maxlength="255" value="<?php echo e($formDescricao); ?>">
+            </div>
+
+            <!-- Seletor de ícones: o administrador só clica no ícone desejado -->
+            <div class="form-group">
+              <label class="form-label">Ícone</label>
+              <div class="icones-grid">
+                <?php foreach ($iconesCategoria as $classe => $nomeIcone) { ?>
+                  <label class="icone-opcao" title="<?php echo e($nomeIcone); ?>">
+                    <input type="radio" name="icone" value="<?php echo e($classe); ?>" <?php if ($classe == $formIcone) echo 'checked'; ?>>
+                    <i class="bi <?php echo e($classe); ?>"></i>
+                    <?php echo e($nomeIcone); ?>
+                  </label>
+                <?php } ?>
+              </div>
             </div>
 
             <div style="display:flex; gap:.75rem; flex-wrap:wrap;">
-              <button type="submit" class="btn-ca btn-primary" id="submitBtn">
-                <i class="bi bi-plus-lg"></i> <span id="submitLabel">Adicionar</span>
+              <button type="submit" class="btn-ca btn-primary">
+                <i class="bi <?php echo $editando ? 'bi-floppy' : 'bi-plus-lg'; ?>"></i> <?php echo $editando ? 'Salvar' : 'Adicionar'; ?>
               </button>
-              <button type="button" class="btn-ca btn-ghost btn-sm" id="cancelEdit" style="display:none;" onclick="resetForm()">
-                Cancelar
-              </button>
-            </div>
-
-            <!-- Feedback -->
-            <div id="catSuccess" class="alert-ca alert-success" style="display:none; margin-top:1rem;">
-              <i class="bi bi-check-circle-fill"></i>
-              <span id="catSuccessMsg">Categoria adicionada!</span>
+              <?php if ($editando) { ?>
+                <a href="admin-categorias.php" class="btn-ca btn-ghost btn-sm">Cancelar</a>
+              <?php } ?>
             </div>
           </form>
         </div>
@@ -85,7 +116,7 @@ exigirAdmin();
             <h3 style="font-size:.95rem; font-weight:700;">Categorias cadastradas</h3>
           </div>
 
-          <table class="table-ca" id="tabelaCategorias">
+          <table class="table-ca">
             <thead>
               <tr>
                 <th>ID</th>
@@ -96,75 +127,44 @@ exigirAdmin();
               </tr>
             </thead>
             <tbody>
-              <tr data-id="1" data-nome="Via Pública" data-icone="bi-cone-striped">
-                <td style="color:var(--text-muted); font-size:.82rem; font-weight:600;">01</td>
-                <td style="font-weight:600;">Via Pública</td>
-                <td><code style="font-size:.78rem; background:var(--gray-100); padding:.15rem .4rem; border-radius:4px;">bi-cone-striped</code></td>
-                <td><span class="badge-ca badge-categoria">512</span></td>
+              <?php foreach ($categorias as $categoria) {
+                  // Nome amigável do ícone (ex.: "Gota d'água")
+                  $nomeDoIcone = 'Etiqueta';
+                  if (isset($iconesCategoria[$categoria['icone']])) {
+                      $nomeDoIcone = $iconesCategoria[$categoria['icone']];
+                  }
+              ?>
+              <tr>
+                <td style="color:var(--text-muted); font-size:.82rem; font-weight:600;"><?php echo str_pad($categoria['id'], 2, '0', STR_PAD_LEFT); ?></td>
+                <td>
+                  <span style="font-weight:600;"><?php echo e($categoria['nome']); ?></span>
+                  <?php if ($categoria['descricao']) { ?>
+                    <p style="font-size:.78rem; color:var(--text-muted);"><?php echo e($categoria['descricao']); ?></p>
+                  <?php } ?>
+                </td>
+                <td style="font-size:.85rem;"><i class="bi <?php echo e($categoria['icone']); ?>" style="color:var(--primary);"></i> <?php echo e($nomeDoIcone); ?></td>
+                <td><span class="badge-ca badge-categoria"><?php echo $categoria['total_denuncias']; ?></span></td>
                 <td>
                   <div class="table-actions">
-                    <button class="btn-ca btn-outline btn-sm" onclick="editarCategoria(this)" title="Editar">
+                    <a href="admin-categorias.php?editar=<?php echo $categoria['id']; ?>" class="btn-ca btn-outline btn-sm" title="Editar">
                       <i class="bi bi-pencil"></i>
-                    </button>
-                    <button class="btn-ca btn-danger btn-sm" onclick="excluirCategoria(this)" title="Excluir">
-                      <i class="bi bi-trash"></i>
-                    </button>
+                    </a>
+                    <form method="POST" action="../backend/controllers/CategoriaController.php" onsubmit="return confirm('Excluir esta categoria?');">
+                      <input type="hidden" name="acao" value="excluir">
+                      <input type="hidden" name="id" value="<?php echo $categoria['id']; ?>">
+                      <button type="submit" class="btn-ca btn-danger btn-sm" title="Excluir">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </form>
                   </div>
                 </td>
               </tr>
-              <tr data-id="2" data-nome="Iluminação" data-icone="bi-lightbulb">
-                <td style="color:var(--text-muted); font-size:.82rem; font-weight:600;">02</td>
-                <td style="font-weight:600;">Iluminação</td>
-                <td><code style="font-size:.78rem; background:var(--gray-100); padding:.15rem .4rem; border-radius:4px;">bi-lightbulb</code></td>
-                <td><span class="badge-ca badge-categoria">324</span></td>
-                <td>
-                  <div class="table-actions">
-                    <button class="btn-ca btn-outline btn-sm" onclick="editarCategoria(this)" title="Editar">
-                      <i class="bi bi-pencil"></i>
-                    </button>
-                    <button class="btn-ca btn-danger btn-sm" onclick="excluirCategoria(this)" title="Excluir">
-                      <i class="bi bi-trash"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-              <tr data-id="3" data-nome="Saneamento" data-icone="bi-droplet">
-                <td style="color:var(--text-muted); font-size:.82rem; font-weight:600;">03</td>
-                <td style="font-weight:600;">Saneamento</td>
-                <td><code style="font-size:.78rem; background:var(--gray-100); padding:.15rem .4rem; border-radius:4px;">bi-droplet</code></td>
-                <td><span class="badge-ca badge-categoria">262</span></td>
-                <td>
-                  <div class="table-actions">
-                    <button class="btn-ca btn-outline btn-sm" onclick="editarCategoria(this)" title="Editar">
-                      <i class="bi bi-pencil"></i>
-                    </button>
-                    <button class="btn-ca btn-danger btn-sm" onclick="excluirCategoria(this)" title="Excluir">
-                      <i class="bi bi-trash"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-              <tr data-id="4" data-nome="Meio Ambiente" data-icone="bi-tree">
-                <td style="color:var(--text-muted); font-size:.82rem; font-weight:600;">04</td>
-                <td style="font-weight:600;">Meio Ambiente</td>
-                <td><code style="font-size:.78rem; background:var(--gray-100); padding:.15rem .4rem; border-radius:4px;">bi-tree</code></td>
-                <td><span class="badge-ca badge-categoria">150</span></td>
-                <td>
-                  <div class="table-actions">
-                    <button class="btn-ca btn-outline btn-sm" onclick="editarCategoria(this)" title="Editar">
-                      <i class="bi bi-pencil"></i>
-                    </button>
-                    <button class="btn-ca btn-danger btn-sm" onclick="excluirCategoria(this)" title="Excluir">
-                      <i class="bi bi-trash"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
+              <?php } ?>
             </tbody>
           </table>
 
           <div style="padding:1rem 1.5rem; border-top:1px solid var(--gray-100);">
-            <span style="font-size:.82rem; color:var(--text-muted);" id="totalCategorias">4 categorias cadastradas</span>
+            <span style="font-size:.82rem; color:var(--text-muted);"><?php echo count($categorias); ?> categoria(s) cadastrada(s)</span>
           </div>
         </div>
 
@@ -172,100 +172,6 @@ exigirAdmin();
 
     </main>
   </div>
-
-  <script>
-    let nextId = 5;
-
-    /* Preenche form para edição */
-    function editarCategoria(btn) {
-      const tr = btn.closest('tr');
-      document.getElementById('editId').value        = tr.dataset.id;
-      document.getElementById('nomeCategoria').value = tr.dataset.nome;
-      document.getElementById('iconeCategoria').value = tr.dataset.icone;
-      document.getElementById('formTitle').textContent    = 'Editar categoria';
-      document.getElementById('submitLabel').textContent  = 'Salvar';
-      document.getElementById('cancelEdit').style.display = 'inline-flex';
-      document.getElementById('nomeCategoria').focus();
-    }
-
-    /* Exclui linha da tabela */
-    function excluirCategoria(btn) {
-      if (!confirm('Excluir esta categoria?')) return;
-      btn.closest('tr').remove();
-      atualizarTotal();
-    }
-
-    /* Reseta o formulário */
-    function resetForm() {
-      document.getElementById('categoriaForm').reset();
-      document.getElementById('editId').value = '';
-      document.getElementById('formTitle').textContent    = 'Nova categoria';
-      document.getElementById('submitLabel').textContent  = 'Adicionar';
-      document.getElementById('cancelEdit').style.display = 'none';
-    }
-
-    /* Atualiza contador */
-    function atualizarTotal() {
-      const rows = document.querySelectorAll('#tabelaCategorias tbody tr').length;
-      document.getElementById('totalCategorias').textContent = rows + ' categori' + (rows === 1 ? 'a' : 'as') + ' cadastrada' + (rows === 1 ? '' : 's');
-    }
-
-    /* Submit */
-    document.getElementById('categoriaForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      const nome  = document.getElementById('nomeCategoria');
-      const icone = document.getElementById('iconeCategoria');
-
-      nome.classList.remove('is-invalid');
-      if (!nome.value.trim()) { nome.classList.add('is-invalid'); return; }
-
-      const editId = document.getElementById('editId').value;
-
-      if (editId) {
-        /* Atualiza linha existente */
-        const tr = document.querySelector(`#tabelaCategorias tr[data-id="${editId}"]`);
-        if (tr) {
-          tr.dataset.nome  = nome.value.trim();
-          tr.dataset.icone = icone.value.trim();
-          tr.cells[1].innerHTML = `<strong>${nome.value.trim()}</strong>`;
-          tr.cells[2].innerHTML = `<code style="font-size:.78rem; background:var(--gray-100); padding:.15rem .4rem; border-radius:4px;">${icone.value.trim() || '—'}</code>`;
-        }
-        showSuccess('Categoria atualizada!');
-      } else {
-        /* Adiciona nova linha */
-        const tbody = document.querySelector('#tabelaCategorias tbody');
-        const tr = document.createElement('tr');
-        const id = String(nextId).padStart(2, '0');
-        tr.dataset.id    = nextId;
-        tr.dataset.nome  = nome.value.trim();
-        tr.dataset.icone = icone.value.trim();
-        tr.innerHTML = `
-          <td style="color:var(--text-muted); font-size:.82rem; font-weight:600;">${id}</td>
-          <td style="font-weight:600;">${nome.value.trim()}</td>
-          <td><code style="font-size:.78rem; background:var(--gray-100); padding:.15rem .4rem; border-radius:4px;">${icone.value.trim() || '—'}</code></td>
-          <td><span class="badge-ca badge-categoria">0</span></td>
-          <td>
-            <div class="table-actions">
-              <button class="btn-ca btn-outline btn-sm" onclick="editarCategoria(this)"><i class="bi bi-pencil"></i></button>
-              <button class="btn-ca btn-danger btn-sm" onclick="excluirCategoria(this)"><i class="bi bi-trash"></i></button>
-            </div>
-          </td>`;
-        tbody.appendChild(tr);
-        nextId++;
-        showSuccess('Categoria adicionada!');
-        atualizarTotal();
-      }
-
-      resetForm();
-    });
-
-    function showSuccess(msg) {
-      const el = document.getElementById('catSuccess');
-      document.getElementById('catSuccessMsg').textContent = msg;
-      el.style.display = 'flex';
-      setTimeout(() => el.style.display = 'none', 2500);
-    }
-  </script>
 
 </body>
 </html>
