@@ -25,7 +25,7 @@ $sucesso = isset($_GET['sucesso']);
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nova Denúncia — Cidade Ativa</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 
