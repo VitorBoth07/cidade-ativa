@@ -30,8 +30,9 @@ if ($acao == 'comentar') {
 
     $denuncia = buscarDenunciaPorId($conexao, $denunciaId);
 
-    // A denúncia precisa existir e não pode ter sido removida
-    if (!$denuncia || $denuncia['status_id'] == STATUS_REMOVIDA) {
+    // A denúncia precisa existir, não pode ter sido removida e, se ainda
+    // estiver aguardando aprovação, só o autor e o admin podem comentar
+    if (!$denuncia || $denuncia['status_id'] == STATUS_REMOVIDA || !podeVerDenuncia($denuncia)) {
         definirMensagem('danger', 'Não é possível comentar nesta denúncia.');
         redirecionar(URL_FRONTEND . 'index.php');
     }

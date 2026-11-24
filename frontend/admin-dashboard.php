@@ -16,10 +16,13 @@ $conexao = conectar();
 // ------------------------------------------------------------
 // Cartões de resumo
 // ------------------------------------------------------------
-$totalGeral      = contarDenuncias($conexao, array());
-$totalPendentes  = contarDenuncias($conexao, array('status' => array(STATUS_PENDENTE)));
-$totalAnalise    = contarDenuncias($conexao, array('status' => array(STATUS_EM_ANALISE)));
-$totalResolvidas = contarDenuncias($conexao, array('status' => array(STATUS_RESOLVIDA)));
+// O painel vê também as denúncias ocultas ao público ('incluir_ocultas').
+// O total conta todos os status, menos "Removida".
+$totalGeral      = contarDenuncias($conexao, array('incluir_ocultas' => true,
+                       'status' => array(STATUS_PENDENTE, STATUS_EM_ANALISE, STATUS_EM_ANDAMENTO, STATUS_RESOLVIDA)));
+$totalPendentes  = contarDenuncias($conexao, array('incluir_ocultas' => true, 'status' => array(STATUS_PENDENTE)));
+$totalAnalise    = contarDenuncias($conexao, array('incluir_ocultas' => true, 'status' => array(STATUS_EM_ANALISE)));
+$totalResolvidas = contarDenuncias($conexao, array('incluir_ocultas' => true, 'status' => array(STATUS_RESOLVIDA)));
 
 // ------------------------------------------------------------
 // Gráfico por mês: de janeiro a dezembro do ano atual
@@ -61,7 +64,7 @@ $coresCategoria = array('var(--primary)', 'var(--warning)', '#06B6D4', 'var(--su
 // ------------------------------------------------------------
 // Denúncias mais recentes (inclui as removidas)
 // ------------------------------------------------------------
-$recentes = listarDenuncias($conexao, array('incluir_removidas' => true), 'recentes', 5, 0);
+$recentes = listarDenuncias($conexao, array('incluir_ocultas' => true), 'recentes', 5, 0);
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -95,6 +98,14 @@ $recentes = listarDenuncias($conexao, array('incluir_removidas' => true), 'recen
 
       <?php include 'partials/mensagem.php'; ?>
 
+      <?php if ($totalPendentes > 0) { ?>
+        <!-- Destaque: denúncias novas esperando a aprovação do administrador -->
+        <div class="alert-ca alert-warning" style="justify-content:space-between; flex-wrap:wrap;">
+          <span><i class="bi bi-hourglass-split"></i> <strong><?php echo $totalPendentes; ?></strong> denúncia(s) aguardando aprovação. Elas só ficam públicas depois de aprovadas.</span>
+          <a href="admin-denuncias.php?status=<?php echo STATUS_PENDENTE; ?>" class="btn-ca btn-primary btn-sm">Ver e aprovar</a>
+        </div>
+      <?php } ?>
+
       <!-- Stat cards -->
       <div class="stats-grid fade-in">
         <div class="stat-card">
@@ -102,11 +113,12 @@ $recentes = listarDenuncias($conexao, array('incluir_removidas' => true), 'recen
           <div class="num"><?php echo $totalGeral; ?></div>
           <div class="label">Total de denúncias</div>
         </div>
-        <div class="stat-card">
+        <!-- Clicar neste cartão abre a lista das que aguardam aprovação -->
+        <a href="admin-denuncias.php?status=<?php echo STATUS_PENDENTE; ?>" class="stat-card" style="text-decoration:none; color:inherit;">
           <div class="stat-icon stat-icon-yellow"><i class="bi bi-hourglass-split"></i></div>
           <div class="num"><?php echo $totalPendentes; ?></div>
-          <div class="label">Pendentes</div>
-        </div>
+          <div class="label">Aguardando aprovação</div>
+        </a>
         <div class="stat-card">
           <div class="stat-icon stat-icon-sky"><i class="bi bi-arrow-repeat"></i></div>
           <div class="num"><?php echo $totalAnalise; ?></div>

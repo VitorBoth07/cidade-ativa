@@ -138,12 +138,12 @@ function linkPagina($numero)
 
         <div class="divider"></div>
 
-        <!-- Filtro por status (a opção "Removida" não aparece para o público) -->
+        <!-- Filtro por status ("Pendente" e "Removida" não aparecem para o público) -->
         <div class="filter-group">
           <p style="font-size:.85rem; font-weight:600; margin-bottom:.6rem; color:var(--text);">Status</p>
 
           <?php foreach ($listaStatus as $status) { ?>
-            <?php if ($status['id'] == STATUS_REMOVIDA) continue; ?>
+            <?php if ($status['id'] == STATUS_PENDENTE || $status['id'] == STATUS_REMOVIDA) continue; ?>
             <label class="filter-item">
               <input type="checkbox" name="status[]" value="<?php echo $status['id']; ?>"
                 <?php if (in_array($status['id'], $statusMarcados)) echo 'checked'; ?>>

@@ -72,6 +72,20 @@ function exigirAdmin()
     }
 }
 
+// Diz se o usuário atual pode ver uma denúncia.
+// Denúncia Pendente ainda aguarda a aprovação do administrador:
+// só o autor e o administrador podem vê-la.
+function podeVerDenuncia($denuncia)
+{
+    if ($denuncia['status_id'] != STATUS_PENDENTE) {
+        return true;
+    }
+    if (ehAdmin()) {
+        return true;
+    }
+    return usuarioLogado() && $denuncia['usuario_id'] == $_SESSION['usuario_id'];
+}
+
 // ------------------------------------------------------------
 // Formatação de datas
 // Transforma "2026-06-10 14:32:00" em "10 jun. 2026"

@@ -56,19 +56,22 @@ docker compose up -d
 
 ## Funcionalidades
 
+**Aprovação das denúncias:** toda denúncia nova nasce com o status "Pendente", que significa *aguardando aprovação*. Enquanto estiver Pendente, ela não aparece para o público (nem na lista, nem nos números, nem nos filtros) e os detalhes só abrem para o autor e para o administrador. Ela fica pública quando o administrador aprova, mudando o status para "Em análise".
+
 **Visitante (sem login)**
-- Ver as denúncias públicas, filtrar por categoria, status e bairro, e ordenar
+- Ver as denúncias já aprovadas, filtrar por categoria, status e bairro, e ordenar
 - Ver os detalhes: fotos, histórico de status, mapa e comentários
 
 **Usuário autenticado**
 - Cadastro, login, logout e recuperação de senha (e-mail + telefone cadastrado)
-- Registrar denúncias com até 5 fotos e localização opcional (botão "Usar minha localização")
+- Registrar denúncias com até 5 fotos e localização opcional (botão "Usar minha localização"); a denúncia fica aguardando aprovação
 - Comentar em denúncias
-- Acompanhar as próprias denúncias e editar ou excluir enquanto estiverem "Pendente"
+- Acompanhar as próprias denúncias, com aviso das que aguardam aprovação, e editar ou excluir enquanto estiverem "Pendente"
 - Editar perfil, trocar a senha e excluir a conta
 
 **Administrador**
-- Dashboard com totais, gráfico por mês e por categoria
+- Dashboard com totais, gráfico por mês e por categoria, e destaque das denúncias aguardando aprovação
+- Aprovar denúncias novas (botão "Aprovar", campo de status ou detalhes), com registro no histórico
 - Alterar o status das denúncias, com observação registrada no histórico
 - Remover denúncias falsas: elas recebem o status "Removida", saem da lista pública e o histórico mostra qual administrador removeu
 - Cadastrar, editar e excluir categorias, escolhendo o ícone numa lista pronta

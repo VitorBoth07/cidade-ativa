@@ -206,7 +206,7 @@ $sucesso = isset($_GET['sucesso']);
       </div>
       <h2 style="margin-bottom:.5rem;">Denúncia registrada!</h2>
       <p style="color:var(--text-muted); margin-bottom:1.75rem;">
-        Sua denúncia foi enviada com sucesso. Você pode acompanhar o status em <strong>Minhas Denúncias</strong>.
+        Sua denúncia foi enviada e está <strong>aguardando aprovação</strong>. Ela ficará pública depois que a administração aprovar. Você pode acompanhar em <strong>Minhas Denúncias</strong>.
       </p>
       <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
         <a href="denuncia.php?id=<?php echo (int) $_GET['sucesso']; ?>" class="btn-ca btn-primary">

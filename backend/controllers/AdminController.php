@@ -70,7 +70,12 @@ if ($acao == 'alterar_status') {
     atualizarStatus($conexao, $denunciaId, $statusId);
     registrarHistorico($conexao, $denunciaId, $statusId, $_SESSION['usuario_id'], $observacao);
 
-    definirMensagem('success', 'Status da denúncia #' . $denunciaId . ' atualizado.');
+    // Sair de "Pendente" é a aprovação: a denúncia passa a ser pública
+    if ($denuncia['status_id'] == STATUS_PENDENTE && $statusId != STATUS_REMOVIDA) {
+        definirMensagem('success', 'Denúncia #' . $denunciaId . ' aprovada: agora ela está pública.');
+    } else {
+        definirMensagem('success', 'Status da denúncia #' . $denunciaId . ' atualizado.');
+    }
     redirecionar(enderecoDeVolta($denunciaId));
 }
 

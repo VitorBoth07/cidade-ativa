@@ -89,7 +89,7 @@ function listarStatus($conexao)
 // $filtros é um array que pode ter:
 //   'categorias' => array de IDs     'status' => array de IDs
 //   'bairro'     => texto            'busca'  => texto (título/bairro)
-//   'usuario_id' => ID do autor      'incluir_removidas' => true/false
+//   'usuario_id' => ID do autor      'incluir_ocultas' => true/false
 // Retorna um array com o SQL do WHERE e a lista de valores que vão
 // no lugar de cada "?" (enviados com segurança pelo prepared statement).
 function montarFiltros($filtros)
@@ -97,9 +97,12 @@ function montarFiltros($filtros)
     $condicoes = array();
     $valores   = array();
 
-    // Denúncias removidas pela moderação não aparecem nas listas públicas
-    if (empty($filtros['incluir_removidas'])) {
-        $condicoes[] = 'd.status_id <> ' . STATUS_REMOVIDA;
+    // Listas públicas não mostram as denúncias "ocultas":
+    // - Pendente: ainda aguardando a aprovação do administrador
+    // - Removida: marcada como falsa pela moderação
+    // O painel do admin e Minhas Denúncias pedem 'incluir_ocultas' => true.
+    if (empty($filtros['incluir_ocultas'])) {
+        $condicoes[] = 'd.status_id NOT IN (' . STATUS_PENDENTE . ', ' . STATUS_REMOVIDA . ')';
     }
 
     // Categorias marcadas: (int) transforma cada valor em número inteiro,

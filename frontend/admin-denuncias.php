@@ -33,7 +33,7 @@ if (isset($_GET['status'])) {
 // O administrador vê todas as denúncias, inclusive as removidas
 $filtros = array(
     'busca'             => $busca,
-    'incluir_removidas' => true
+    'incluir_ocultas' => true
 );
 if ($categoriaEscolhida > 0) {
     $filtros['categorias'] = array($categoriaEscolhida);
@@ -51,7 +51,8 @@ if (isset($_GET['pagina'])) {
     $pagina = max(1, (int) $_GET['pagina']);
 }
 
-$totalSistema    = contarDenuncias($conexao, array('incluir_removidas' => true));
+$totalSistema    = contarDenuncias($conexao, array('incluir_ocultas' => true));
+$totalAguardando = contarDenuncias($conexao, array('incluir_ocultas' => true, 'status' => array(STATUS_PENDENTE)));
 $totalResultados = contarDenuncias($conexao, $filtros);
 $totalPaginas    = max(1, ceil($totalResultados / $porPagina));
 $inicio          = ($pagina - 1) * $porPagina;
@@ -92,6 +93,10 @@ function linkPagina($numero)
           <h1>Gerenciar Denúncias</h1>
           <p style="color:var(--text-muted); font-size:.875rem;"><?php echo $totalSistema; ?> denúncia(s) registrada(s) no sistema</p>
         </div>
+        <!-- Atalho para a lista das denúncias que esperam aprovação -->
+        <a href="admin-denuncias.php?status=<?php echo STATUS_PENDENTE; ?>" class="btn-ca btn-sm <?php echo ($statusEscolhido == STATUS_PENDENTE) ? 'btn-primary' : 'btn-outline'; ?>">
+          <i class="bi bi-hourglass-split"></i> Aguardando aprovação (<?php echo $totalAguardando; ?>)
+        </a>
       </div>
 
       <?php include 'partials/mensagem.php'; ?>
@@ -171,6 +176,18 @@ function linkPagina($numero)
                     <a href="denuncia.php?id=<?php echo $denuncia['id']; ?>" class="btn-ca btn-outline btn-sm" title="Visualizar">
                       <i class="bi bi-eye"></i>
                     </a>
+                    <?php if ($denuncia['status_id'] == STATUS_PENDENTE) { ?>
+                      <!-- Aprovar = mudar para "Em análise"; a denúncia passa a ser pública -->
+                      <form method="POST" action="../backend/controllers/AdminController.php">
+                        <input type="hidden" name="acao" value="alterar_status">
+                        <input type="hidden" name="denuncia_id" value="<?php echo $denuncia['id']; ?>">
+                        <input type="hidden" name="status_id" value="<?php echo STATUS_EM_ANALISE; ?>">
+                        <input type="hidden" name="observacao" value="Denúncia aprovada pela moderação">
+                        <button type="submit" class="btn-ca btn-primary btn-sm" title="Aprovar e tornar pública">
+                          <i class="bi bi-check-lg"></i> Aprovar
+                        </button>
+                      </form>
+                    <?php } ?>
                     <?php if ($denuncia['status_id'] != STATUS_REMOVIDA) { ?>
                       <!-- Remover = marcar como falsa (a denúncia não é apagada) -->
                       <form method="POST" action="../backend/controllers/AdminController.php" onsubmit="return confirm('Marcar esta denúncia como falsa e removê-la da lista pública?');">

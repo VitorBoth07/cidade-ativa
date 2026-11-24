@@ -20,7 +20,9 @@ if (isset($_GET['id'])) {
 
 $denuncia = buscarDenunciaPorId($conexao, $id);
 
-if (!$denuncia) {
+// Não existe, ou está aguardando aprovação e a pessoa não é o autor
+// nem o administrador: responde como se a denúncia não existisse
+if (!$denuncia || !podeVerDenuncia($denuncia)) {
     definirMensagem('warning', 'Denúncia não encontrada.');
     redirecionar('index.php');
 }
@@ -74,6 +76,14 @@ $podeEditar = usuarioLogado()
   <div class="denuncia-wrapper fade-in">
 
     <?php include 'partials/mensagem.php'; ?>
+
+    <?php if ($denuncia['status_id'] == STATUS_PENDENTE) { ?>
+      <!-- Aviso de denúncia aguardando aprovação (só o autor e o admin chegam aqui) -->
+      <div class="alert-ca alert-warning">
+        <i class="bi bi-hourglass-split"></i>
+        <span><strong>Aguardando aprovação.</strong> Esta denúncia só fica visível para o público depois que a administração aprovar.</span>
+      </div>
+    <?php } ?>
 
     <?php if ($denuncia['status_id'] == STATUS_REMOVIDA) { ?>
       <!-- Aviso de denúncia removida pela moderação -->
